@@ -37,6 +37,7 @@ class RelicController extends CardController
         return 'admin/relic-detail';
     }
 
+    /** @return array<string, mixed> */
     protected function extraProps(): array
     {
         return [
@@ -65,6 +66,8 @@ class RelicController extends CardController
      * whichever one happened to be the "first" of the group). Tallying
      * in PHP after a plain SELECT sidesteps the collation entirely —
      * fine at this scale (~100 rows).
+     *
+     * @return array<string, mixed>
      */
     private function buildRelicSummary(): array
     {

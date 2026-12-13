@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cards\CardComment;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Cards\Glyph;
+use App\Models\Cards\GolemCard;
+use App\Models\Cards\Location;
+use App\Models\Cards\Relic;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,7 +26,7 @@ use Inertia\Response;
  */
 abstract class CardController extends Controller
 {
-    /** @return class-string<Model> */
+    /** @return class-string<Glyph|GolemCard|Location|Relic> */
     abstract protected function modelClass(): string;
 
     /** Morph map key used for this card type's comments — see AppServiceProvider. */
@@ -49,7 +52,11 @@ abstract class CardController extends Controller
         return $data;
     }
 
-    /** Extra Inertia props beyond `cards` — e.g. a Select's option list. */
+    /**
+     * Extra Inertia props beyond `cards` — e.g. a Select's option list.
+     *
+     * @return array<string, mixed>
+     */
     protected function extraProps(): array
     {
         return [];

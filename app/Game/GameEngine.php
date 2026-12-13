@@ -9308,7 +9308,7 @@ final class GameEngine
         }
 
         if (count($legalSlots) === 1) {
-            return self::placeBurn($state, $targetRole, $legalSlots[0]);
+            return self::placeBurn($state, $targetRole, (string) $legalSlots[0]);
         }
 
         $state = $state->with(['pendingStatusTokenChoices' => [

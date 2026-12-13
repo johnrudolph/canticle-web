@@ -30,6 +30,7 @@ class LocationController extends CardController
         return 'admin/location-detail';
     }
 
+    /** @return array<string, mixed> */
     protected function extraProps(): array
     {
         return [
@@ -104,6 +105,8 @@ class LocationController extends CardController
      * distinct 4-byte emoji under GROUP BY. Location.produces is a
      * plain ASCII branch name, so it's safe to tally either way, but
      * tallying both in PHP keeps the two counts built the same way.
+     *
+     * @return array<string, mixed>
      */
     private function buildBranchSummary(): array
     {

@@ -104,6 +104,9 @@ final readonly class GameState
      * @param  list<array{cell: array{0: int, 1: int}, type: string}>  $infrastructurePlacedThisTurnLog
      * @param  array{0: int, 1: int}|null  $locationJustBuiltCell
      * @param  array{type: string, card_key: string, awaiting: list<string>, remaining_cards: int}|null  $pendingGolemCardChoice
+     * @param  list<array{role: string, token: string}>  $pendingStatusTokenChoices
+     * @param  array{awaiting: list<string>}|null  $pendingRushOfCompanionship
+     * @param  list<string>  $formerEmperorRoles
      */
     public function __construct(
         public int $wandererCount,

@@ -10,7 +10,6 @@ use App\Models\Cards\Relic;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 /**
  * Public, read-only, unauthenticated — the full current card set (every
@@ -59,9 +58,9 @@ class CardsController extends Controller
     }
 
     /**
-     * @return Collection<int, Model>
+     * @return array<int, Model>
      */
-    private function rowsForType(string $type): Collection
+    private function rowsForType(string $type): array
     {
         $modelClass = match (strtolower($type)) {
             'location', 'locations' => Location::class,
@@ -72,9 +71,9 @@ class CardsController extends Controller
         };
 
         if ($modelClass === null) {
-            return collect();
+            return [];
         }
 
-        return $modelClass::query()->orderBy('id')->get();
+        return $modelClass::query()->orderBy('id')->get()->all();
     }
 }

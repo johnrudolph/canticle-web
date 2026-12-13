@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property array<string, mixed>|null $state
+ * @property list<string>|null $starting_location_keys
  * @property-read int|null $roles_count
  */
 class Game extends Model

@@ -121,8 +121,12 @@ class GameRoleController extends Controller
     {
         return array_values(array_filter(
             array_keys(LocationCatalog::all()),
-            fn (string $key) => LocationCatalog::find($key)?->isStarter === true
-                && (! $game->exclude_advanced_locations || LocationCatalog::find($key)?->isAdvanced !== true),
+            function (string $key) use ($game): bool {
+                $location = LocationCatalog::find($key);
+
+                return $location?->isStarter === true
+                    && (! $game->exclude_advanced_locations || ! $location->isAdvanced);
+            },
         ));
     }
 

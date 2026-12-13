@@ -30,6 +30,7 @@ class GlyphController extends CardController
         return 'admin/glyph-detail';
     }
 
+    /** @return array<string, mixed> */
     protected function extraProps(): array
     {
         return [
