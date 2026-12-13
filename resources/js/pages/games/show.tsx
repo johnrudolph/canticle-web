@@ -840,6 +840,13 @@ export default function GameShow({ game }: { game: GameSummary }) {
             }
 
             case 'magistrates-robes': {
+                // Only offer a source that has Shame to move and a
+                // destination below the max of 3; the server rejects
+                // anything else.
+                const shameOf = (r: string) =>
+                    r === 'golem'
+                        ? state.golem.shame
+                        : state.wanderers[r].shame;
                 const allTargets = [
                     ...Object.keys(state.wanderers).map((r) => ({
                         role: r,
@@ -850,13 +857,14 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 setWandererPrompt({
                     title: "Magistrate's robes",
                     description: 'Move Shame FROM which Wanderer or Golem?',
-                    candidates: allTargets,
+                    candidates: allTargets.filter((c) => shameOf(c.role) > 0),
                     onChoose: (fromRole) => {
                         setWandererPrompt({
                             title: "Magistrate's robes",
                             description: `Move Shame TO which Wanderer or Golem? (from ${wandererLabelFor(fromRole)})`,
                             candidates: allTargets.filter(
-                                (c) => c.role !== fromRole,
+                                (c) =>
+                                    c.role !== fromRole && shameOf(c.role) < 3,
                             ),
                             onChoose: (toRole) => {
                                 setWandererPrompt(null);
