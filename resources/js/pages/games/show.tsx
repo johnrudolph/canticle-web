@@ -542,7 +542,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         ],
                         onConfirm: (keys) => {
                             setRelicPrompt(null);
-                            submitMove(role, {
+                            void submitMove(role, {
                                 type: 'use_relic',
                                 relic_key: relicKey,
                                 target_role: allyRole,
@@ -551,7 +551,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         },
                     });
                 } else {
-                    submitMove(role, {
+                    void submitMove(role, {
                         type: 'use_relic',
                         relic_key: relicKey,
                         target_role: allyRole,
@@ -575,7 +575,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     })),
                     onChoose: (targetRole) => {
                         setWandererPrompt(null);
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             target_role: targetRole,
@@ -597,7 +597,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         );
                         setBoardPick(null);
                         if (!direction) return;
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             direction,
@@ -629,7 +629,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         eligible: new Set(shardCells),
                         onPick: (cell) => {
                             setBoardPick(null);
-                            submitMove(role, {
+                            void submitMove(role, {
                                 type: 'use_relic',
                                 relic_key: relicKey,
                                 target_role: targetRole,
@@ -691,7 +691,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                     eligible: new Set(Object.keys(state.board)),
                                     onPick: (toCell) => {
                                         setBoardPick(null);
-                                        submitMove(role, {
+                                        void submitMove(role, {
                                             type: 'use_relic',
                                             relic_key: relicKey,
                                             from_cell: fromCell,
@@ -729,7 +729,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                             ),
                             onPick: (toCell) => {
                                 setBoardPick(null);
-                                submitMove(role, {
+                                void submitMove(role, {
                                     type: 'use_relic',
                                     relic_key: relicKey,
                                     from_cell: fromCell,
@@ -771,7 +771,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                             const chosen = keys[0];
                             if (!chosen) return;
                             const [mode, otherRelicKey] = chosen.split(':');
-                            submitMove(role, {
+                            void submitMove(role, {
                                 type: 'use_relic',
                                 relic_key: relicKey,
                                 target_role: targetRole,
@@ -826,7 +826,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         onConfirm: (keys) => {
                             setRelicPrompt(null);
                             const chosen = keys[0];
-                            submitMove(role, {
+                            void submitMove(role, {
                                 type: 'use_relic',
                                 relic_key: relicKey,
                                 target_role: performerRole,
@@ -860,7 +860,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                             ),
                             onChoose: (toRole) => {
                                 setWandererPrompt(null);
-                                submitMove(role, {
+                                void submitMove(role, {
                                     type: 'use_relic',
                                     relic_key: relicKey,
                                     from_role: fromRole,
@@ -888,7 +888,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     })),
                     onConfirm: (keys) => {
                         setRelicPrompt(null);
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             board_relic_keys: keys.map((k) => k.split(':')[0]),
@@ -925,7 +925,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     candidates,
                     onConfirm: (keys) => {
                         setRelicPrompt(null);
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             trashed: keys.map((k) => {
@@ -983,7 +983,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                         })),
                                     onChoose: (toRole) => {
                                         setWandererPrompt(null);
-                                        submitMove(role, {
+                                        void submitMove(role, {
                                             type: 'use_relic',
                                             relic_key: relicKey,
                                             exchanges: [
@@ -1016,7 +1016,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         setRelicPrompt(null);
                         const chosen = keys[0]?.split(':')[0];
                         if (!chosen) return;
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             glyph_key: chosen,
@@ -1038,7 +1038,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     })),
                     onConfirm: (keys) => {
                         setRelicPrompt(null);
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             card_keys: [
@@ -1073,7 +1073,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     })),
                     onConfirm: (keys) => {
                         setRelicPrompt(null);
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             roles: keys,
@@ -1114,7 +1114,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     destinations: Record<string, Cell>,
                 ) => {
                     if (!golemEligible) {
-                        submitMove(role, {
+                        void submitMove(role, {
                             type: 'use_relic',
                             relic_key: relicKey,
                             destinations,
@@ -1137,7 +1137,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                     eligible: new Set(Object.keys(state.board)),
                                     onPick: (cell) => {
                                         setBoardPick(null);
-                                        submitMove(role, {
+                                        void submitMove(role, {
                                             type: 'use_relic',
                                             relic_key: relicKey,
                                             destinations,
@@ -1146,7 +1146,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                     },
                                 });
                             } else {
-                                submitMove(role, {
+                                void submitMove(role, {
                                     type: 'use_relic',
                                     relic_key: relicKey,
                                     destinations,
@@ -1201,7 +1201,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             }
 
             case 'golem-intuition': {
-                submitMove(role, {
+                void submitMove(role, {
                     type: 'use_relic',
                     relic_key: relicKey,
                 }).then((response) => {
@@ -1232,7 +1232,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             }
 
             case 'golem-log': {
-                submitMove(role, {
+                void submitMove(role, {
                     type: 'use_relic',
                     relic_key: relicKey,
                 }).then((response) => {
@@ -1613,7 +1613,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 .map(cellKey),
         );
         onCellClick = (cell) => {
-            submitMove('emperor', {
+            void submitMove('emperor', {
                 type: 'play_location',
                 location_key: selectedLocationKey,
                 cell,
@@ -1649,7 +1649,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
         );
         const placedBefore = state.infrastructure_placed_this_turn;
         onCellClick = (cell) => {
-            submitMove('emperor', {
+            void submitMove('emperor', {
                 type: 'place_infrastructure',
                 infrastructure_type: selectedInfrastructureType,
                 cell,
@@ -2234,7 +2234,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                 disabled={processing}
                                                 onClick={() => {
                                                     setDiscardKeys(new Set());
-                                                    submitMove('emperor', {
+                                                    void submitMove('emperor', {
                                                         type: 'end_emperor_phase',
                                                         discard: [],
                                                     });
@@ -2253,7 +2253,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                     const toDiscard =
                                                         Array.from(discardKeys);
                                                     setDiscardKeys(new Set());
-                                                    submitMove('emperor', {
+                                                    void submitMove('emperor', {
                                                         type: 'end_emperor_phase',
                                                         discard: toDiscard,
                                                     });
@@ -2531,7 +2531,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                     ),
                                                 onConfirm: (keys) => {
                                                     setRelicPrompt(null);
-                                                    submitMove(role, {
+                                                    void submitMove(role, {
                                                         type: 'trash_relic_for_health',
                                                         relic_keys: keys,
                                                     });
@@ -2612,12 +2612,16 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                             const chosen =
                                                                 keys[0];
                                                             if (!chosen) return;
-                                                            submitMove(role, {
-                                                                type: 'neighborly_assist',
-                                                                to_role: toRole,
-                                                                relic_key:
-                                                                    chosen,
-                                                            });
+                                                            void submitMove(
+                                                                role,
+                                                                {
+                                                                    type: 'neighborly_assist',
+                                                                    to_role:
+                                                                        toRole,
+                                                                    relic_key:
+                                                                        chosen,
+                                                                },
+                                                            );
                                                         },
                                                     });
                                                 },
@@ -2660,7 +2664,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                     ),
                                                 onChoose: (targetRole) => {
                                                     setWandererPrompt(null);
-                                                    submitMove(role, {
+                                                    void submitMove(role, {
                                                         type: 'magnetic_mail_move',
                                                         target_role: targetRole,
                                                     });
@@ -2689,7 +2693,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                 ),
                                                 onPick: (cell) => {
                                                     setBoardPick(null);
-                                                    submitMove(role, {
+                                                    void submitMove(role, {
                                                         type: 'telekinesis_move',
                                                         cell,
                                                     });
@@ -2720,7 +2724,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                 remaining: string[],
                                             ) => {
                                                 if (remaining.length === 0) {
-                                                    submitMove(role, {
+                                                    void submitMove(role, {
                                                         type: 'laborers_jacket_move_allies',
                                                         destinations,
                                                     });
@@ -2932,7 +2936,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 processing={processing}
                 onChoose={(locationKey) => {
                     if (!insightPeek) return;
-                    submitMove(insightPeek.role, {
+                    void submitMove(insightPeek.role, {
                         type: 'use_relic',
                         relic_key: insightPeek.relicKey,
                         location_key: locationKey,
@@ -2965,7 +2969,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 processing={processing}
                 onConfirm={(glyphKeys) => {
                     if (!cabalistBrandPrompt) return;
-                    submitMove(cabalistBrandPrompt.role, {
+                    void submitMove(cabalistBrandPrompt.role, {
                         type: 'use_relic',
                         relic_key: cabalistBrandPrompt.relicKey,
                         glyph_keys: glyphKeys,
@@ -3012,7 +3016,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 onConfirm={(keys) => {
                     if (!golemLogPeek) return;
                     const chosen = keys[0]?.split(':')[0];
-                    submitMove(golemLogPeek.role, {
+                    void submitMove(golemLogPeek.role, {
                         type: 'resolve_golem_log',
                         card_key: chosen,
                     });
@@ -3060,7 +3064,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     if (!statusTokenChoice) return;
                     const slot = keys[0];
                     if (!slot) return;
-                    submitMove(statusTokenChoice.role, {
+                    void submitMove(statusTokenChoice.role, {
                         type: 'resolve_status_token_choice',
                         slot,
                     });
@@ -3128,7 +3132,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         return;
                     const key = keys[0];
                     if (!key) return;
-                    submitMove(
+                    void submitMove(
                         golemChoiceRole,
                         state.pending_golem_card_choice.type === 'trash_relic'
                             ? {
@@ -3173,14 +3177,14 @@ export default function GameShow({ game }: { game: GameSummary }) {
                             eligible: occupiedKeys,
                             onPick: (cell) => {
                                 setBoardPick(null);
-                                submitMove(rushOfCompanionshipRole, {
+                                void submitMove(rushOfCompanionshipRole, {
                                     type: 'resolve_rush_of_companionship',
                                     cell,
                                 });
                             },
                         });
                     } else {
-                        submitMove(rushOfCompanionshipRole, {
+                        void submitMove(rushOfCompanionshipRole, {
                             type: 'resolve_rush_of_companionship',
                         });
                     }

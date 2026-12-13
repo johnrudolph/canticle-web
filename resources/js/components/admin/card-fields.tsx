@@ -32,6 +32,15 @@ interface CardFieldsProps {
     shortcutsEnabled?: boolean;
 }
 
+/** Renders a scalar form value as input text; anything else (File, object, null) shows as blank. */
+function textValue(value: FormDataConvertible): string {
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'boolean') {
+        return value.toString();
+    }
+    return '';
+}
+
 function initialValueFor(
     col: ColumnDef,
     card: CardRecord | null,
@@ -185,11 +194,7 @@ export function CardFields({
                         <>
                             <Label htmlFor={col.key}>{col.label}</Label>
                             <Select
-                                value={
-                                    data[col.key]
-                                        ? String(data[col.key])
-                                        : '__none__'
-                                }
+                                value={textValue(data[col.key]) || '__none__'}
                                 onValueChange={(value) =>
                                     set(
                                         col.key,
@@ -251,7 +256,7 @@ export function CardFields({
                             {col.type === 'textarea' ? (
                                 <Textarea
                                     id={col.key}
-                                    value={String(data[col.key] ?? '')}
+                                    value={textValue(data[col.key])}
                                     onChange={(e) =>
                                         set(col.key, e.target.value)
                                     }
@@ -259,7 +264,7 @@ export function CardFields({
                             ) : (
                                 <Input
                                     id={col.key}
-                                    value={String(data[col.key] ?? '')}
+                                    value={textValue(data[col.key])}
                                     onChange={(e) =>
                                         set(col.key, e.target.value)
                                     }
