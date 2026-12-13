@@ -42,8 +42,12 @@ final class GameEngine
         // game (not just one Wanderer's turn, unlike every other
         // pendingXxx field) the moment they force a choice — the round
         // itself hasn't finished resolving, so nothing else is safe to
-        // do until every awaited Wanderer has responded.
-        if ($state->pendingGolemCardChoice !== null && ($move['type'] ?? null) !== 'resolve_golem_card_choice') {
+        // do until every awaited Wanderer has responded. A Burn slot
+        // choice queued by an earlier card in the same phase still has
+        // to be answerable here: its own gate below blocks the Golem
+        // card choice until it is, so refusing it too would freeze the
+        // game with no legal move.
+        if ($state->pendingGolemCardChoice !== null && ! in_array($move['type'] ?? null, ['resolve_golem_card_choice', 'resolve_status_token_choice'], true)) {
             throw new InvalidMoveException('The Golem\'s card is waiting on a choice before anything else can happen.');
         }
 
@@ -6350,6 +6354,22 @@ final class GameEngine
         if ($guildKey === null) {
             return [$state, []];
         }
+
+        // Every play path discards the card before resolving it, so the
+        // tuck has to take that physical copy back out of the discard
+        // pile. If it isn't there (a doubled card's second performance,
+        // after the first one already tucked it), there's no card left
+        // to tuck.
+        $golem = $state->golem;
+        $discardIndex = array_search($cardKey, array_reverse($golem['discard_pile'], true), true);
+
+        if ($discardIndex === false) {
+            return [$state, []];
+        }
+
+        unset($golem['discard_pile'][$discardIndex]);
+        $golem['discard_pile'] = array_values($golem['discard_pile']);
+        $state = $state->with(['golem' => $golem]);
 
         $board = $state->board;
         $tucked = [...$board[$guildKey]['tucked'], $cardKey];
