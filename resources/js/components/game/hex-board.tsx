@@ -43,8 +43,8 @@ function FaceDownPileBadge({ count }: { count: number }) {
 
 /**
  * One known, face-up Relic — a lighter mini card next to the dark
- * face-down pile, showing that Relic's own emoji (its slot emoji) rather
- * than the branch symbol, which just repeated the Location's emoji.
+ * face-down pile, showing that Relic's type (its branch symbol, e.g. ✨
+ * or 📖), not its slot emoji.
  */
 function FaceUpRelicBadge({ entry }: { entry?: RelicCatalogEntry }) {
     return (
@@ -52,7 +52,7 @@ function FaceUpRelicBadge({ entry }: { entry?: RelicCatalogEntry }) {
             className="flex h-6 w-5 shrink-0 items-center justify-center rounded-sm border border-amber-300 bg-amber-50 text-xs dark:border-amber-700 dark:bg-amber-950"
             title={entry?.name}
         >
-            {entry?.slot_emoji || entry?.symbol || '🎴'}
+            {entry?.symbol || '🎴'}
         </div>
     );
 }
