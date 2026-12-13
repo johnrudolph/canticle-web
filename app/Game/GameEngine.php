@@ -5060,7 +5060,7 @@ final class GameEngine
         self::requireNotExhausted($wanderer);
 
         if ($wanderer['move_blocked_this_turn']) {
-            throw new InvalidMoveException('Incarceration: you cannot move for the rest of this turn.');
+            throw new InvalidMoveException('Incarceration: You cannot move anymore this turn.');
         }
 
         if (($reason = self::entryBlockedReason($state, $actorRole, $to)) !== null) {
@@ -9066,7 +9066,7 @@ final class GameEngine
         self::requireNotExhausted($wanderer);
 
         if ($wanderer['move_blocked_this_turn']) {
-            throw new InvalidMoveException('Incarceration: you cannot move for the rest of this turn.');
+            throw new InvalidMoveException('Incarceration: You cannot move anymore this turn.');
         }
 
         if (($reason = self::entryBlockedReason($state, $actorRole, $toCell)) !== null) {

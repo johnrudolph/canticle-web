@@ -1682,6 +1682,8 @@ export default function GameShow({ game }: { game: GameSummary }) {
         if (
             mine.cell &&
             mine.hp > 0 &&
+            // Incarceration: "You cannot move anymore this turn."
+            !mine.move_blocked_this_turn &&
             (mine.actions_remaining > 0 || onFreeRoadContinuation)
         ) {
             // Beyond the immediate neighbors, everything else here is
