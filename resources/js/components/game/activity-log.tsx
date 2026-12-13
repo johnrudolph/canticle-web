@@ -26,7 +26,7 @@ export function describe(
         case 'golem_placed':
             return `The Golem was placed on the board.`;
         case 'round_started':
-            return `Round ${event.payload.round} started.`;
+            return `Round ${event.payload.round as number} started.`;
         case 'location_played': {
             const key = event.payload.location_key as string;
             return `${role} built ${locationNames[key] ?? key}.`;
@@ -50,13 +50,13 @@ export function describe(
             return `${role}'s hand had no playable Location — redrew ${count} time${count === 1 ? '' : 's'} until one turned up.`;
         }
         case 'infrastructure_placed':
-            return `${role} placed ${event.payload.infrastructure}.`;
+            return `${role} placed ${event.payload.infrastructure as string}.`;
         case 'infrastructure_removed':
-            return `${event.payload.infrastructure_type ?? 'Infrastructure'} is removed from the board.`;
+            return `${(event.payload.infrastructure_type as string | undefined) ?? 'Infrastructure'} is removed from the board.`;
         case 'infrastructure_returned':
-            return `${event.payload.infrastructure ?? 'Infrastructure'} returns to the Emperor's pool.`;
+            return `${(event.payload.infrastructure as string | undefined) ?? 'Infrastructure'} returns to the Emperor's pool.`;
         case 'wanderer_turn_started':
-            return `${role}'s turn (${event.payload.actions} actions).`;
+            return `${role}'s turn (${event.payload.actions as number} actions).`;
         case 'wanderer_moved':
             return event.payload.free
                 ? `${role} moved for free (Road).`
@@ -108,7 +108,7 @@ export function describe(
         case 'golem_log_progress_lost':
             return `Golem log's progress is lost — its tucked cards return to the Golem's discard pile.`;
         case 'wanderer_healed':
-            return `${role} heals to ${event.payload.hp} Health.`;
+            return `${role} heals to ${event.payload.hp as number} Health.`;
         case 'wanderer_damaged': {
             const amount = event.payload.amount as number;
             const rawAmount = event.payload.raw_amount as number | undefined;
@@ -125,7 +125,7 @@ export function describe(
             return `${role} loses ${amount} Health (${rawAmount} base, modified by ${modifiers.join(', ')}).`;
         }
         case 'wanderer_hp_set':
-            return `${role}'s Health is set to ${event.payload.hp}.`;
+            return `${role}'s Health is set to ${event.payload.hp as number}.`;
         case 'cabalist_wraps_triggered':
             return `${role} is saved from exhaustion by Cabalist wraps.`;
         case 'wanderer_shamed':
@@ -143,11 +143,11 @@ export function describe(
         case 'emperor_timepiece_swap':
             return `${role} swaps places with the Emperor (Emperor's Timepiece).`;
         case 'prophecy_gained':
-            return `${role} gains ${event.payload.amount} 📜 Prophecy.`;
+            return `${role} gains ${event.payload.amount as number} 📜 Prophecy.`;
         case 'round_shifted':
-            return `The round counter shifts to round ${event.payload.round} (Time spasm).`;
+            return `The round counter shifts to round ${event.payload.round as number} (Time spasm).`;
         case 'relics_moved_to_golem':
-            return `${event.payload.count} Relic${event.payload.count === 1 ? '' : 's'} move to the Golem's space (Golem avarice).`;
+            return `${event.payload.count as number} Relic${event.payload.count === 1 ? '' : 's'} move to the Golem's space (Golem avarice).`;
         case 'golem_card_discarded':
             return `The top card of the Golem's draw pile is discarded.`;
         case 'golem_card_removed_from_discard':

@@ -57,6 +57,10 @@ export function CommandPalette() {
                         toItem(c, 'Golem Card', golemCards.show(c.id).url),
                     ),
                 ]);
+            })
+            .catch((err: unknown) => {
+                // Leave items null so the next open retries the fetch.
+                console.error('Failed to load cards for search', err);
             });
     }, [open, items]);
 

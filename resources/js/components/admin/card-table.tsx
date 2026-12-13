@@ -26,7 +26,11 @@ function cellValue(card: CardRecord, key: string): string {
     const value = card[key];
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
     if (value === null || value === undefined) return '';
-    return String(value);
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'bigint') {
+        return value.toString();
+    }
+    return JSON.stringify(value);
 }
 
 export function CardTable({
