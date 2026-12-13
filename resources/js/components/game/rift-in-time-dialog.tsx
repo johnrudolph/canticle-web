@@ -18,12 +18,15 @@ import type { GlyphCatalogEntry } from '@/types/game';
  */
 export function RiftInTimeDialog({
     open,
+    effect,
     activeGlyphs,
     glyphCatalog,
     processing,
     onChoose,
 }: {
     open: boolean;
+    /** The card's own text, verbatim from the card data. */
+    effect?: string;
     activeGlyphs: string[];
     glyphCatalog: Record<string, GlyphCatalogEntry>;
     processing: boolean;
@@ -41,8 +44,7 @@ export function RiftInTimeDialog({
                         ⏳ Rift in time
                     </DialogTitle>
                     <DialogDescription className="break-words">
-                        Choose a face-up Golem Glyph to discard and replace with
-                        another of the same type.
+                        {effect}
                     </DialogDescription>
                 </DialogHeader>
 

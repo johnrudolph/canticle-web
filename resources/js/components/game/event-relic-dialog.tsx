@@ -46,8 +46,8 @@ export function EventRelicDialog({
                         ⚡ {entry ? `${entry.symbol} ${entry.name}` : relicKey}
                     </DialogTitle>
                     <DialogDescription className="break-words">
-                        {role && roleLabel(role)} found an Event. It resolved
-                        immediately and was trashed — the action is refunded.
+                        {role && roleLabel(role)} found an Event. If you
+                        discover an Event, resolve immediately and trash.
                     </DialogDescription>
                 </DialogHeader>
 

@@ -19,12 +19,15 @@ import type { BoardCell, LocationCatalogEntry } from '@/types/game';
  */
 export function EpiphanyDialog({
     open,
+    effect,
     candidates,
     locationCatalog,
     processing,
     onChoose,
 }: {
     open: boolean;
+    /** The card's own text, verbatim from the card data. */
+    effect?: string;
     candidates: {
         cell: [number, number];
         cellKey: string;
@@ -46,8 +49,7 @@ export function EpiphanyDialog({
                         ✨ Epiphany
                     </DialogTitle>
                     <DialogDescription className="break-words">
-                        Gain a face-down Relic on a different Location you
-                        choose.
+                        {effect}
                     </DialogDescription>
                 </DialogHeader>
 

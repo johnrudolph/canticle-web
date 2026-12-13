@@ -77,8 +77,8 @@ export function NewRelicDialog({
                     </DialogTitle>
                     <DialogDescription className="break-words">
                         {entry?.is_bound
-                            ? 'Bound — you must equip this (unless every eligible slot is blocked by a Burn token or another Bound Relic). It can never be dropped, tucked, trashed, or traded once equipped.'
-                            : 'Equip it now (this drops whatever is in that slot), or drop it face-up here instead.'}
+                            ? '🪡: Bound. Relics with this symbol must equip after discovering, unless this slot is Scarred, or already has a Bound Relic. You cannot drop, tuck, trash, or trade this.'
+                            : 'You may immediately equip Relics on this mat. It must go in a slot that matches its type (🖐️, 🧠, etc.). If you already have a Relic in that slot, you may drop it.'}
                     </DialogDescription>
                 </DialogHeader>
 
