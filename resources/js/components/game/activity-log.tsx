@@ -62,7 +62,7 @@ export function describe(
                 ? `${role} moved for free (Road).`
                 : `${role} moved.`;
         case 'wanderer_move_blocked':
-            return `${role} cannot move for the rest of this turn (Incarceration).`;
+            return `${role}: Incarceration (You cannot move anymore this turn.)`;
         case 'fruit_tree_bonus_action':
             return `${role} gains an extra action (Fruit tree).`;
         case 'wanderer_actions_adjusted': {
