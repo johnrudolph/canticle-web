@@ -96,10 +96,10 @@ test('Timeless waltz moves an instrument-equipped Wanderer on a ⏳ space to any
 
 test('Timeless waltz skips a Wanderer not standing on a ⏳ space', function () {
     $state = startedGame();
-    // The hub cell's Location is dealt randomly and can be a ⏳ one
-    // (Sundial, Enchanted clocktower), so pin it to one that isn't.
+    // Pin Wanderer B's space to a non-⏳ Location: startedGame() deals
+    // random starters, which can otherwise put a ⏳ producer here.
     $board = $state->board;
-    $board['1,0'] = [...$board['1,0'], 'location_key' => 'artists-hovel'];
+    $board['1,0'] = [...$board['1,0'], 'location_key' => 'field'];
     $state = $state->with(['board' => $board]);
     $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'bag' => 'timeless-waltz'];
     $bEquipped = [...$state->wanderers['wanderer_b']['equipped'], 'bag' => 'pipe'];
