@@ -198,7 +198,7 @@ function DropButton({
             <TooltipTrigger asChild>{button}</TooltipTrigger>
             <TooltipContent>
                 🪡: Bound. Relics with this symbol must equip after discovering,
-                unless this slot is Scarred, or already has a Bound Relic. You
+                unless this slot is Burned, or already has a Bound Relic. You
                 cannot drop, tuck, trash, or trade this.
             </TooltipContent>
         </Tooltip>

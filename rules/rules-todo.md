@@ -115,10 +115,10 @@ they're resolved and fold the resolution into my own understanding instead
   directly.
 - Draw-back-up is to 5 (rules.md's number is the source of truth; the
   Emperor Mat image saying 6 was stale).
-- Shame/Scar token placement: the affected Wanderer chooses which of their
+- Burn token placement: the affected Wanderer chooses which of their
   own slots gets blocked in normal (cooperative) play. In adversary mode
   (a human Golem-pilot), the Golem-pilot chooses instead.
-- A Bound Relic that can't be forced into its slot (Scarred, or already
+- A Bound Relic that can't be forced into its slot (Burned, or already
   holding a Bound Relic) is dropped face-up on the Location, same as any
   other found-but-unequipped Relic. Longer-term UX idea from this
   conversation, not yet built: a "here's what you found, here's where it

@@ -23,11 +23,11 @@ final class GameSetup
 
     /**
      * @param  ?list<string>  $chosenStarterKeys  When set (the Emperor
-     *                                             hand-picked their 6 starting Locations instead of a random
-     *                                             deal — rules.md: "the Emperor may choose their 6 starting
-     *                                             locations"), used verbatim as the 6 starting keys instead of
-     *                                             the random draw below. Caller is responsible for validating
-     *                                             these are exactly 6 distinct is_starter keys.
+     *                                            hand-picked their 6 starting Locations instead of a random
+     *                                            deal — rules.md: "the Emperor may choose their 6 starting
+     *                                            locations"), used verbatim as the 6 starting keys instead of
+     *                                            the random draw below. Caller is responsible for validating
+     *                                            these are exactly 6 distinct is_starter keys.
      */
     public static function create(int $wandererCount, bool $excludeAdvanced = false, ?array $chosenStarterKeys = null): GameState
     {
@@ -131,8 +131,8 @@ final class GameSetup
                 // revision).
                 'shame' => 0,
                 // Burn's own occupancy is tracked here, separately from
-                // 'equipped' — Calloused/Inflamed will ("you may equip
-                // relics in slots where you have Scars") means a slot
+                // 'equipped' — Inflamed will ("you may equip
+                // relics in slots where you have Burns") means a slot
                 // can be burned AND hold a Relic at once, which a single
                 // 'burn_token' sentinel value in 'equipped' can't
                 // represent. 'equipped[slot]' always reflects what's

@@ -538,7 +538,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         description: `Remove which token from ${wandererLabelFor(targetRole)}?`,
                         candidates: [
                             { key: 'shame_token', label: 'Shame token' },
-                            { key: 'scar_token', label: 'Burn token' },
+                            { key: 'burn_token', label: 'Burn token' },
                         ],
                         onConfirm: (keys) => {
                             setRelicPrompt(null);
@@ -558,7 +558,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         remove_type: hasShame
                             ? 'shame_token'
                             : hasBurn
-                              ? 'scar_token'
+                              ? 'burn_token'
                               : undefined,
                     });
                 }

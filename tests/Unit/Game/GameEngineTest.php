@@ -87,7 +87,7 @@ function startedGame(): GameState
  */
 function resolveAnyPendingGolemCardChoice(GameState $state): GameState
 {
-    // A fresh/sparse mat can trigger a Shame/Scar slot choice too
+    // A fresh/sparse mat can trigger a Burn slot choice too
     // (applyStatusToken) — drained the same "pick any valid answer so
     // the test's own point holds regardless of which cards came up"
     // way. Looped alongside pendingGolemCardChoice (not just once
