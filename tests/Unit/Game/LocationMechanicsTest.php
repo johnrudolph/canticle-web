@@ -243,3 +243,17 @@ test('Defenders\' Guild does not tuck an attack card that actually dealt damage'
     expect($state->board['1,0']['tucked'])->toBe([])
         ->and($events)->toBe([]);
 });
+
+test('a Burn slot choice can still be answered while a Golem card choice is pending', function () {
+    $state = startedGame();
+    $state = $state->with([
+        'pendingStatusTokenChoices' => [['role' => 'wanderer_a', 'token' => 'burn_token']],
+        'pendingGolemCardChoice' => ['type' => 'trash_relic', 'card_key' => 'fire-storm', 'awaiting' => ['wanderer_b'], 'remaining_cards' => 0],
+    ]);
+    $slot = (string) array_search(null, $state->wanderers['wanderer_a']['equipped'], true);
+
+    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'resolve_status_token_choice', 'slot' => $slot]);
+
+    expect($state->pendingStatusTokenChoices)->toBe([])
+        ->and($state->pendingGolemCardChoice)->not->toBeNull();
+});

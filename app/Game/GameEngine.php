@@ -42,8 +42,12 @@ final class GameEngine
         // game (not just one Wanderer's turn, unlike every other
         // pendingXxx field) the moment they force a choice — the round
         // itself hasn't finished resolving, so nothing else is safe to
-        // do until every awaited Wanderer has responded.
-        if ($state->pendingGolemCardChoice !== null && ($move['type'] ?? null) !== 'resolve_golem_card_choice') {
+        // do until every awaited Wanderer has responded. A Burn slot
+        // choice queued by an earlier card in the same phase still has
+        // to be answerable here: its own gate below blocks the Golem
+        // card choice until it is, so refusing it too would freeze the
+        // game with no legal move.
+        if ($state->pendingGolemCardChoice !== null && ! in_array($move['type'] ?? null, ['resolve_golem_card_choice', 'resolve_status_token_choice'], true)) {
             throw new InvalidMoveException('The Golem\'s card is waiting on a choice before anything else can happen.');
         }
 
