@@ -131,8 +131,8 @@ final class GameSetup
                 // revision).
                 'shame' => 0,
                 // Burn's own occupancy is tracked here, separately from
-                // 'equipped' — Calloused/Inflamed will ("you may equip
-                // relics in slots where you have Scars") means a slot
+                // 'equipped' — Inflamed will ("you may equip
+                // relics in slots where you have Burns") means a slot
                 // can be burned AND hold a Relic at once, which a single
                 // 'burn_token' sentinel value in 'equipped' can't
                 // represent. 'equipped[slot]' always reflects what's

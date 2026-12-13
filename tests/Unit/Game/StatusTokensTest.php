@@ -231,7 +231,7 @@ function resolveGolemCardForTest(GameState $state, string $cardKey, bool $allowP
     return $reflection->invoke(null, $state, $cardKey, $allowPause);
 }
 
-test('the Scar (now "Char") Golem card Burns the nearest Wanderer', function () {
+test('the Char Golem card Burns the nearest Wanderer', function () {
     $state = startedGame();
     [$newState] = resolveGolemCardForTest($state, 'scar');
 
@@ -319,6 +319,41 @@ test('Dropping Inflamed will also drops any Relic it was propping up in a Burned
         ->and($state->wanderers['wanderer_a']['equipped']['body'])->toBeNull()
         ->and($state->board['1,0']['relics_face_up'])->toContain('calloused', 'burial-robes')
         ->and(collect($events)->pluck('type')->filter(fn ($t) => $t === 'relic_dropped'))->toHaveCount(2);
+});
+
+test('Losing Inflamed will any other way also drops Relics from Burned slots', function () {
+    $state = startedGame();
+    $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'mind' => 'calloused', 'body' => 'burial-robes'];
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', [
+        'equipped' => $equipped,
+        'burned_slots' => ['body'],
+        'holding' => ['shamlessness'],
+        'cell' => [1, 0],
+    ])]);
+    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+
+    // Equipping over Inflamed will knocks it off the mat, so the Relic it
+    // was letting sit in the Burned body slot has to go too.
+    [$state, $events] = GameEngine::apply($state, 'wanderer_a', ['type' => 'equip_relic', 'relic_key' => 'shamlessness', 'slot' => 'mind']);
+
+    expect($state->wanderers['wanderer_a']['equipped']['mind'])->toBe('shamlessness')
+        ->and($state->wanderers['wanderer_a']['equipped']['body'])->toBeNull()
+        ->and($state->wanderers['wanderer_a']['burned_slots'])->toBe(['body'])
+        ->and($state->board['1,0']['relics_face_up'])->toContain('calloused', 'burial-robes')
+        ->and(collect($events)->where('type', 'relic_dropped')->pluck('payload.relic_key')->all())->toBe(['burial-robes']);
+});
+
+test('Holy water removes a Burn instead of Shame when asked to', function () {
+    $state = startedGame();
+    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+
+    $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'mind' => 'holy-water'];
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped, 'shame' => 1, 'burned_slots' => ['body']])]);
+
+    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'use_relic', 'relic_key' => 'holy-water', 'remove_type' => 'burn_token']);
+
+    expect($state->wanderers['wanderer_a']['burned_slots'])->toBe([])
+        ->and($state->wanderers['wanderer_a']['shame'])->toBe(1);
 });
 
 test('Calloused hands reduces incoming damage by 1 per Burn on the mat', function () {

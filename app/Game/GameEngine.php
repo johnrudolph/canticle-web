@@ -102,9 +102,71 @@ final class GameEngine
             default => throw new InvalidMoveException('Unknown move type.'),
         };
 
+        [$state, $inflamedWillEvents] = self::dropRelicsFromBurnedSlotsWithoutInflamedWill($state);
         [$state, $chapelEvents] = self::checkFragileChapelDestruction($state);
 
-        return [$state, [...$events, ...$chapelEvents]];
+        return [$state, [...$events, ...$inflamedWillEvents, ...$chapelEvents]];
+    }
+
+    /**
+     * Inflamed will (key 'calloused'): "You may equip relics in slots
+     * where you have Burns. If you drop this, you must also drop Relics
+     * from slots with Burns." A Relic may only sit in a Burned slot
+     * while its holder has Inflamed will equipped, so the moment they
+     * don't — dropped, trashed, traded, tucked, knocked out by another
+     * equip or by a Burn landing on its own slot — anything left in a
+     * Burned slot falls face-up onto their space. Checked once at the
+     * end of every apply() call (same reasoning as
+     * checkFragileChapelDestruction()) instead of at each of the many
+     * call sites that can take a Relic off a mat.
+     *
+     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
+     */
+    private static function dropRelicsFromBurnedSlotsWithoutInflamedWill(GameState $state): array
+    {
+        $events = [];
+
+        foreach ($state->wanderers as $role => $wanderer) {
+            if ($wanderer['burned_slots'] === [] || in_array('calloused', $wanderer['equipped'], true)) {
+                continue;
+            }
+
+            $equipped = $wanderer['equipped'];
+            $tuckedCards = $wanderer['tucked_cards'];
+            $dropped = [];
+
+            foreach ($wanderer['burned_slots'] as $burnedSlot) {
+                $relicKey = $equipped[$burnedSlot] ?? null;
+
+                if (is_string($relicKey)) {
+                    $dropped[] = $relicKey;
+                    $equipped[$burnedSlot] = null;
+                    unset($tuckedCards[$relicKey]);
+                }
+            }
+
+            if ($dropped === []) {
+                continue;
+            }
+
+            if ($wanderer['cell'] !== null) {
+                $cellKey = Board::key($wanderer['cell']);
+                $board = $state->board;
+                $board[$cellKey] = [...$board[$cellKey], 'relics_face_up' => [...$board[$cellKey]['relics_face_up'], ...$dropped]];
+                $state = $state->with(['board' => $board]);
+            }
+
+            $state = $state->with(['wanderers' => $state->wanderersWith($role, [
+                'equipped' => $equipped,
+                'tucked_cards' => $tuckedCards,
+            ])]);
+
+            foreach ($dropped as $relicKey) {
+                $events[] = ['type' => 'relic_dropped', 'role_key' => $role, 'payload' => ['relic_key' => $relicKey, 'reason' => 'calloused']];
+            }
+        }
+
+        return [$state, $events];
     }
 
     /**
@@ -705,8 +767,8 @@ final class GameEngine
         }
 
         // Burn: "They cannot equip a Relic there until the Burn is
-        // healed" — unless Calloused/Inflamed will is equipped
-        // ("you may equip relics in slots where you have Scars"),
+        // healed" — unless Inflamed will ('calloused') is equipped
+        // ("You may equip relics in slots where you have Burns"),
         // which lifts this specific restriction for its own holder.
         if (in_array($slot, $wanderer['burned_slots'], true) && ! in_array('calloused', $wanderer['equipped'], true)) {
             throw new InvalidMoveException('That slot is blocked by a Burn.');
@@ -795,33 +857,20 @@ final class GameEngine
             throw new InvalidMoveException('You do not have that Relic.');
         }
 
-        // Calloused/Inflamed will: "If you drop this, you must also
-        // drop Relics from scarred slots" — anything it was propping up
-        // in a Burned slot can no longer stay there once it's gone.
-        $alsoDropped = [];
-        if ($relicKey === 'calloused') {
-            foreach ($wanderer['burned_slots'] as $burnedSlot) {
-                $propped = $equipped[$burnedSlot] ?? null;
-
-                if (is_string($propped)) {
-                    $alsoDropped[] = $propped;
-                    $equipped[$burnedSlot] = null;
-                }
-            }
-        }
+        // Dropping Inflamed will ('calloused') also drops whatever it
+        // was propping up in Burned slots — handled for every way it can
+        // leave the mat by dropRelicsFromBurnedSlotsWithoutInflamedWill()
+        // at the end of apply().
 
         $cellKey = Board::key($wanderer['cell']);
         $board = $state->board;
         // rules.md: "Dropping a relic leaves it face-up on your current
         // space."
-        $board[$cellKey] = [...$board[$cellKey], 'relics_face_up' => [...$board[$cellKey]['relics_face_up'], $relicKey, ...$alsoDropped]];
+        $board[$cellKey] = [...$board[$cellKey], 'relics_face_up' => [...$board[$cellKey]['relics_face_up'], $relicKey]];
 
         $tuckedCards = $wanderer['tucked_cards'];
         $lostCards = $tuckedCards[$relicKey] ?? [];
         unset($tuckedCards[$relicKey]);
-        foreach ($alsoDropped as $droppedKey) {
-            unset($tuckedCards[$droppedKey]);
-        }
 
         $wanderers = $state->wanderersWith($actorRole, [
             'equipped' => $equipped,
@@ -833,10 +882,6 @@ final class GameEngine
 
         $events = [
             ['type' => 'relic_dropped', 'role_key' => $actorRole, 'payload' => ['relic_key' => $relicKey]],
-            ...array_map(
-                fn (string $droppedKey) => ['type' => 'relic_dropped', 'role_key' => $actorRole, 'payload' => ['relic_key' => $droppedKey, 'reason' => 'calloused']],
-                $alsoDropped,
-            ),
         ];
 
         if ($lostCards !== [] && $relicKey === 'golem-log') {
@@ -2521,8 +2566,8 @@ final class GameEngine
 
         $removeType = $move['remove_type'] ?? null;
 
-        if (! in_array($removeType, ['shame_token', 'scar_token'], true)) {
-            $removeType = $state->wanderers[$targetRole]['shame'] > 0 ? 'shame_token' : 'scar_token';
+        if (! in_array($removeType, ['shame_token', 'burn_token'], true)) {
+            $removeType = $state->wanderers[$targetRole]['shame'] > 0 ? 'shame_token' : 'burn_token';
         }
 
         return $removeType === 'shame_token'
@@ -2531,9 +2576,8 @@ final class GameEngine
     }
 
     /**
-     * Balm: "Remove 1 Scar from yourself, or an Ally on your space."
-     * ("Scar" is leftover terminology from before the rules.md rename
-     * to Burn — same mechanic as Holy water's own Burn-removal.)
+     * Balm: "Remove 1 Burn from yourself, or an Ally on your space."
+     * Same mechanic as Holy water's own Burn-removal.
      *
      * @param  array<string, mixed>  $move
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
@@ -6520,6 +6564,8 @@ final class GameEngine
                 $events = [...$events, ...$e];
                 break;
 
+                // Char — its key predates the Scar → Burn rename and is
+                // frozen like every other card key.
             case 'scar':
                 $target = self::nearestWanderer($state);
                 [$state, $e] = self::golemMoveToward($state, $target, 1);
@@ -8930,9 +8976,8 @@ final class GameEngine
     /**
      * Purification pools: "Ongoing: If you begin your turn here, you
      * may remove 1 Shame token, 1 Burn token, and 1 Bound Relic from
-     * your mat." (rules.md 2026-11-24 revision — previously unbounded
-     * "remove Shame tokens, Scar tokens, and Bound Relics," now
-     * explicitly capped at 1 each.) Modeled as a free action (no action
+     * your mat." (rules.md 2026-11-24 revision — previously unbounded,
+     * now explicitly capped at 1 of each.) Modeled as a free action (no action
      * cost, callable any time during the Wanderer's own turn while on
      * this space) rather than strictly gating it to the literal first
      * instant of the turn, since there's no mid-phase pause to offer
@@ -9297,8 +9342,7 @@ final class GameEngine
      * Burn: "When a Wanderer receives a Burn Token, they choose which
      * Relic slot it goes into. If there was a Relic there, they drop
      * it. They cannot equip a Relic there until the Burn is healed."
-     * Unlike the old Scar rule (empty slots only), ANY slot not already
-     * burned is a legal choice — picking an occupied one drops that
+     * ANY slot not already burned is a legal choice — picking an occupied one drops that
      * Relic (face-up on the caster's cell, same as a deliberate drop)
      * rather than it being protected. Who picks is confirmed (the
      * affected Wanderer in co-op, the Golem-pilot in adversary mode —
@@ -9343,9 +9387,11 @@ final class GameEngine
      * The actual slot assignment, shared by applyBurn()'s single-
      * legal-slot case and resolveStatusTokenChoice()'s real choice. Any
      * Relic already in $slot is dropped face-up first — unless the
-     * Wanderer has Calloused/Inflamed will equipped ("you may equip
-     * relics in slots where you have Scars"), in which case the Relic
-     * stays put and the slot is simply burned underneath it.
+     * Wanderer has Inflamed will ('calloused') equipped ("You may equip
+     * relics in slots where you have Burns"), in which case the Relic
+     * stays put and the slot is simply burned underneath it (dropping
+     * and immediately re-equipping it would be the same thing, since
+     * equipping is free).
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */

@@ -41,7 +41,7 @@ export function NewRelicDialog({
     equipped?: Record<EquipSlot, string | null> | null;
     /** Which slots are Burned — tracked independently of `equipped` now, since Calloused/Inflamed will lets a slot be Burned AND hold a Relic at once. */
     burnedSlots?: string[];
-    /** Calloused/Inflamed will: "You may equip relics in slots where you have Scars" — lifts the Burn block for its own holder. */
+    /** Inflamed will (key `calloused`): "You may equip relics in slots where you have Burns" — lifts the Burn block for its own holder. */
     hasCalloused?: boolean;
     relicCatalog?: Record<string, RelicCatalogEntry>;
     processing: boolean;
@@ -77,7 +77,7 @@ export function NewRelicDialog({
                     </DialogTitle>
                     <DialogDescription className="break-words">
                         {entry?.is_bound
-                            ? '🪡: Bound. Relics with this symbol must equip after discovering, unless this slot is Scarred, or already has a Bound Relic. You cannot drop, tuck, trash, or trade this.'
+                            ? '🪡: Bound. Relics with this symbol must equip after discovering, unless this slot is Burned, or already has a Bound Relic. You cannot drop, tuck, trash, or trade this.'
                             : 'You may immediately equip Relics on this mat. It must go in a slot that matches its type (🖐️, 🧠, etc.). If you already have a Relic in that slot, you may drop it.'}
                     </DialogDescription>
                 </DialogHeader>
