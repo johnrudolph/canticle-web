@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RelicCatalogEntry, WandererState } from '@/types/game';
 import { HealthBar } from './health-bar';
+import { ShameTrack } from './shame-track';
 import { RoleAvatar } from './role-avatar';
 import { WandererDetailDialog } from './wanderer-detail-dialog';
 
@@ -43,6 +44,7 @@ export function WandererSummaryRow({
                 <div className="flex-1">
                     <p className="font-medium">{label}</p>
                     <HealthBar hp={wanderer.hp} className="mt-1" />
+                    <ShameTrack shame={wanderer.shame} className="mt-1" />
                 </div>
                 <span className="text-muted-foreground">
                     {equippedCount}/5 equipped
