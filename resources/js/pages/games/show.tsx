@@ -1738,11 +1738,19 @@ export default function GameShow({ game }: { game: GameSummary }) {
         onCellClick = boardPick.onPick;
     }
 
+    const showRevelatoryBanner =
+        !boardPick &&
+        !!state &&
+        state.phase === 'wanderer' &&
+        state.golem.glyphs.includes('revelatory') &&
+        !!state.active_wanderer_role &&
+        myRoles.includes(state.active_wanderer_role);
+
     return (
         <>
             <Head title={`Game ${game.code}`} />
             <div className="flex h-dvh gap-3 overflow-hidden p-3">
-                <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto">
+                <div className="relative min-h-0 flex-1 overflow-hidden">
                     {boardPick && (
                         <div className="absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs shadow-md">
                             <span>{boardPick.description}</span>
@@ -1756,12 +1764,9 @@ export default function GameShow({ game }: { game: GameSummary }) {
                             </Button>
                         </div>
                     )}
-                    {!boardPick &&
+                    {showRevelatoryBanner &&
                         state &&
-                        state.phase === 'wanderer' &&
-                        state.golem.glyphs.includes('revelatory') &&
-                        state.active_wanderer_role &&
-                        myRoles.includes(state.active_wanderer_role) && (
+                        state.active_wanderer_role && (
                             <div className="absolute top-2 left-1/2 z-10 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs shadow-md">
                                 <span>
                                     Revelatory:{' '}
@@ -1816,6 +1821,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         }
                         onCellClick={onCellClick}
                         myRoles={myRoles}
+                        topInset={boardPick || showRevelatoryBanner ? 40 : 0}
                         onPickupRelic={(role, relicKey) =>
                             submitMove(role as RoleKey, {
                                 type: 'pickup_relic',
