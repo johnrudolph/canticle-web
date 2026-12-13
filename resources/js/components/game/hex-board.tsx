@@ -42,14 +42,17 @@ function FaceDownPileBadge({ count }: { count: number }) {
 }
 
 /**
- * One known, face-up Relic — same card shape as the face-down pile but
- * light/"flipped," showing its branch symbol instead of a count, so the
- * two states read as clearly different at a glance.
+ * One known, face-up Relic — a lighter mini card next to the dark
+ * face-down pile, showing that Relic's own emoji (its slot emoji) rather
+ * than the branch symbol, which just repeated the Location's emoji.
  */
-function FaceUpRelicBadge({ symbol }: { symbol: string }) {
+function FaceUpRelicBadge({ entry }: { entry?: RelicCatalogEntry }) {
     return (
-        <div className="flex h-6 w-5 shrink-0 items-center justify-center rounded-sm border bg-background text-xs">
-            {symbol}
+        <div
+            className="flex h-6 w-5 shrink-0 items-center justify-center rounded-sm border border-amber-300 bg-amber-50 text-xs dark:border-amber-700 dark:bg-amber-950"
+            title={entry?.name}
+        >
+            {entry?.slot_emoji || entry?.symbol || '🎴'}
         </div>
     );
 }
@@ -175,51 +178,64 @@ export function HexBoard({
                                     </span>
                                 )}
 
-                                <div className="mt-auto flex w-full flex-wrap items-end gap-1">
-                                    {cellData.relics.length > 0 && (
-                                        <FaceDownPileBadge
-                                            count={cellData.relics.length}
-                                        />
-                                    )}
-                                    {cellData.relics_face_up.map(
-                                        (relicKey, i) => (
-                                            <FaceUpRelicBadge
-                                                key={`${relicKey}-${i}`}
-                                                symbol={
-                                                    relicCatalog[relicKey]
-                                                        ?.symbol ?? '🎴'
-                                                }
-                                            />
-                                        ),
-                                    )}
-                                    {cellData.tucked.length > 0 && (
-                                        <TuckedBadge
-                                            count={cellData.tucked.length}
-                                        />
-                                    )}
-                                    {cellData.infrastructure.length > 0 && (
-                                        <span className="text-xs">
-                                            {[
-                                                ...new Set(
-                                                    cellData.infrastructure,
-                                                ),
-                                            ]
-                                                .map(
-                                                    (type) =>
-                                                        INFRASTRUCTURE_ICONS[
-                                                            type
-                                                        ],
-                                                )
-                                                .join(' ')}
-                                        </span>
-                                    )}
-                                    <div className="flex gap-1">
-                                        {golemCell &&
-                                            cellKey(golemCell) === key && (
-                                                <RoleAvatar role="golem" />
+                                <div className="mt-auto flex w-full flex-col gap-1">
+                                    {(cellData.relics.length > 0 ||
+                                        cellData.relics_face_up.length > 0 ||
+                                        cellData.tucked.length > 0) && (
+                                        <div className="flex w-full flex-wrap items-end gap-0.5">
+                                            {cellData.relics.length > 0 && (
+                                                <FaceDownPileBadge
+                                                    count={
+                                                        cellData.relics.length
+                                                    }
+                                                />
                                             )}
-                                        {(wandererByCell.get(key) ?? []).map(
-                                            (role) => (
+                                            {cellData.relics_face_up.map(
+                                                (relicKey, i) => (
+                                                    <FaceUpRelicBadge
+                                                        key={`${relicKey}-${i}`}
+                                                        entry={
+                                                            relicCatalog[
+                                                                relicKey
+                                                            ]
+                                                        }
+                                                    />
+                                                ),
+                                            )}
+                                            {cellData.tucked.length > 0 && (
+                                                <TuckedBadge
+                                                    count={
+                                                        cellData.tucked.length
+                                                    }
+                                                />
+                                            )}
+                                        </div>
+                                    )}
+                                    <div className="flex w-full flex-wrap items-end gap-1">
+                                        {cellData.infrastructure.length > 0 && (
+                                            <span className="text-xs">
+                                                {[
+                                                    ...new Set(
+                                                        cellData.infrastructure,
+                                                    ),
+                                                ]
+                                                    .map(
+                                                        (type) =>
+                                                            INFRASTRUCTURE_ICONS[
+                                                                type
+                                                            ],
+                                                    )
+                                                    .join(' ')}
+                                            </span>
+                                        )}
+                                        <div className="flex gap-1">
+                                            {golemCell &&
+                                                cellKey(golemCell) === key && (
+                                                    <RoleAvatar role="golem" />
+                                                )}
+                                            {(
+                                                wandererByCell.get(key) ?? []
+                                            ).map((role) => (
                                                 <RoleAvatar
                                                     key={role}
                                                     role={
@@ -233,8 +249,8 @@ export function HexBoard({
                                                         activeWandererRole
                                                     }
                                                 />
-                                            ),
-                                        )}
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
                             </button>
