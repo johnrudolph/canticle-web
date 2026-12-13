@@ -300,3 +300,37 @@ test('Magistrate\'s robes is rejected outright off a ⚖️ space', function () 
 
     expect($state->golem['shame'])->toBe(0);
 });
+
+test('Magistrate\'s robes is rejected when the source has no Shame, without spending the action', function () {
+    $state = startedGame();
+    $board = $state->board;
+    $board['1,0'] = [...$board['1,0'], 'location_key' => 'school-of-law'];
+    $state = $state->with(['board' => $board]);
+    $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'hand_left' => 'magistrates-robes'];
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped])]);
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['shame' => 0])]);
+    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+    $actionsBefore = $state->wanderers['wanderer_a']['actions_remaining'];
+
+    expect(fn () => GameEngine::apply($state, 'wanderer_a', [
+        'type' => 'use_relic', 'relic_key' => 'magistrates-robes', 'from_role' => 'wanderer_b', 'to_role' => 'golem',
+    ]))->toThrow(InvalidMoveException::class);
+
+    expect($state->wanderers['wanderer_a']['actions_remaining'])->toBe($actionsBefore);
+});
+
+test('Magistrate\'s robes is rejected when the destination already has 3 Shame', function () {
+    $state = startedGame();
+    $board = $state->board;
+    $board['1,0'] = [...$board['1,0'], 'location_key' => 'school-of-law'];
+    $state = $state->with(['board' => $board]);
+    $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'hand_left' => 'magistrates-robes'];
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped])]);
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['shame' => 2])]);
+    $state = $state->with(['golem' => $state->golemWith(['shame' => 3])]);
+    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+
+    expect(fn () => GameEngine::apply($state, 'wanderer_a', [
+        'type' => 'use_relic', 'relic_key' => 'magistrates-robes', 'from_role' => 'wanderer_b', 'to_role' => 'golem',
+    ]))->toThrow(InvalidMoveException::class);
+});

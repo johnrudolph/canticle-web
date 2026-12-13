@@ -947,6 +947,10 @@ final class GameEngine
             throw new InvalidMoveException($unmetReason);
         }
 
+        if ($baseKey === 'magistrates-robes') {
+            self::assertMagistratesRobesTargets($state, $move);
+        }
+
         $wanderers = $state->wanderersWith($actorRole, ['actions_remaining' => $wanderer['actions_remaining'] - 1]);
         $state = $state->with(['wanderers' => $wanderers]);
 
@@ -3722,12 +3726,44 @@ final class GameEngine
     }
 
     /**
+     * Magistrate's robes: rejects a source with no Shame or a destination
+     * already at 3, so the action isn't spent on a no-op.
+     *
+     * @param  array<string, mixed>  $move
+     */
+    private static function assertMagistratesRobesTargets(GameState $state, array $move): void
+    {
+        $fromRole = (string) ($move['from_role'] ?? '');
+        $toRole = (string) ($move['to_role'] ?? '');
+        $shameOf = fn (string $role): ?int => $role === 'golem'
+            ? $state->golem['shame']
+            : ($state->wanderers[$role]['shame'] ?? null);
+
+        $fromShame = $fromRole === '' ? null : $shameOf($fromRole);
+        $toShame = $toRole === '' ? null : $shameOf($toRole);
+
+        if ($fromShame === null || $toShame === null || $fromRole === $toRole) {
+            throw new InvalidMoveException('Choose two different Wanderers or the Golem.');
+        }
+
+        if ($fromShame < 1) {
+            throw new InvalidMoveException('That one has no Shame tokens to move.');
+        }
+
+        if ($toShame >= 3) {
+            throw new InvalidMoveException('That one already has the maximum of 3 Shame tokens.');
+        }
+    }
+
+    /**
      * Magistrate's robes: "If you are on a space that produces ⚖️, move
      * 2 Shame tokens from any Wanderer or Golem to any other Wanderer
      * or Golem. Maximum 3 Shame tokens, as usual." $move['from_role']/
      * ['to_role'] are either a Wanderer role key or the literal string
      * 'golem'. Moves as many of the 2 as the source actually has and
      * the destination has room for (capped at 3).
+     *
+     * Targets are checked up front by assertMagistratesRobesTargets().
      *
      * @param  array<string, mixed>  $move
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
