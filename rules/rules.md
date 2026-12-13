@@ -63,7 +63,7 @@ This is the mat the emperor uses to track round, infrastructure, and prophesy.
 - 1 Prophesy tracker token
 - 1 Round tracker token
 - 12 Shame Tokens
-- 12 Scar tokens
+- 15 Burn tokens
 
 #### Infrastructure
 
@@ -145,7 +145,7 @@ Using your basic 🦶 action, you move 1 space to any adjacent Location (Wandere
 **Other Symbols**
 
 - 🌿 increases your health. Unless otherwise stated, you use 🌿effects on yourself.
-- 🪡: Bound. Relics with this symbol must equip after discovering, unless this slot is Scarred, or already has a Bound Relic. You cannot drop, tuck, trash, or trade this.
+- 🪡: Bound. Relics with this symbol must equip after discovering, unless this slot is Burned, or already has a Bound Relic. You cannot drop, tuck, trash, or trade this.
 
 **Status Tokens **
 
@@ -176,6 +176,6 @@ If you have 3 or more players, one of you may play as the Goelm, against the res
 
 1. On the Golem's turn, the adversary player picks up all the cards the Golem will play, and chooses which order they are played.
 2. Any time the Golem moves or attacks they decide where it goes and whom it attacks.
-3. If the Golem gives a Wanderer a Scar, the adversary decides which slot is scarred.
+3. If the Golem gives a Wanderer a Burn, the adversary decides which slot is Burned.
 
 At the end of the game, the adversary wins if they Wanderers have not reached 12 prophecy.
