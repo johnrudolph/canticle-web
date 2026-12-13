@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/tooltip';
 import type { EquipSlot, RelicCatalogEntry, WandererState } from '@/types/game';
 import { HealthBar } from './health-bar';
+import { ShameTrack } from './shame-track';
 import { RoleAvatar } from './role-avatar';
 import { WandererDetailDialog } from './wanderer-detail-dialog';
 
@@ -304,11 +305,7 @@ export function WandererRelicPanel({
                         )}
                     </p>
                     <HealthBar hp={wanderer.hp} className="mt-1" />
-                    {wanderer.shame > 0 && (
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                            😳 Shame x{wanderer.shame}
-                        </p>
-                    )}
+                    <ShameTrack shame={wanderer.shame} className="mt-1" />
                 </div>
             </button>
 

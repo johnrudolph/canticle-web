@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import type { EquipSlot, RelicCatalogEntry, WandererState } from '@/types/game';
 import { HealthBar } from './health-bar';
+import { ShameTrack } from './shame-track';
 import { RoleAvatar } from './role-avatar';
 
 const SLOT_LABELS: Record<EquipSlot, string> = {
@@ -108,11 +109,7 @@ export function WandererDetailDialog({
 
                 <div className="min-w-0 space-y-4 text-sm">
                     <HealthBar hp={wanderer.hp} />
-                    {wanderer.shame > 0 && (
-                        <p className="text-muted-foreground">
-                            😳 Shame x{wanderer.shame}
-                        </p>
-                    )}
+                    <ShameTrack shame={wanderer.shame} />
 
                     {canAct && (
                         <Button
