@@ -62,8 +62,8 @@ final class GameStateRepository
                 )),
                 // Burn used to live entirely inside 'equipped' as a
                 // 'burn_token' sentinel value, occupying (and blocking)
-                // the slot outright. Calloused/Inflamed will ("you may
-                // equip relics in slots where you have Scars") needs a
+                // the slot outright. Inflamed will ("you may
+                // equip relics in slots where you have Burns") needs a
                 // slot to be burned AND hold a Relic at once, which
                 // that single-value representation can't express — so
                 // burned slots are now tracked independently here. A

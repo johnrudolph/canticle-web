@@ -201,8 +201,8 @@ test('Time Paradox resolves 2 additional cards from the bottom of the draw pile,
 
     // The 1 normal play resolves Time Paradox (right end of revealed);
     // its effect then resolves 2 more from the BOTTOM of draw_pile
-    // (dissent, then penitence — not "scar," which was on top). All 3
-    // land in the discard pile, and the refill afterward pulls "scar"
+    // (dissent, then penitence — not Char (key "scar"), which was on top). All 3
+    // land in the discard pile, and the refill afterward pulls Char ("scar")
     // (the only card left) into the revealed row.
     expect(collect($events)->pluck('type'))->toContain('golem_card_resolved')
         ->and($newState->golem['discard_pile'])->toHaveCount(3)
