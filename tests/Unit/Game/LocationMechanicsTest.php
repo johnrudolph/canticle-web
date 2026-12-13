@@ -188,20 +188,44 @@ test('Defenders\' Guild tucks an attack Golem card that dealt 0 damage, and retu
     $reflection->setAccessible(true);
     $hpBefore = array_map(fn (array $w) => $w['hp'], $state->wanderers);
 
-    [$state, $events] = $reflection->invoke(null, $state, 'charge', $hpBefore);
+    // Every play path discards the card before resolving it.
+    $discard = fn ($state, string $key) => $state->with(['golem' => $state->golemWith(['discard_pile' => [...$state->golem['discard_pile'], $key]])]);
+
+    [$state, $events] = $reflection->invoke(null, $discard($state, 'charge'), 'charge', $hpBefore);
     expect($state->board['1,0']['tucked'])->toBe(['charge'])
+        ->and($state->golem['discard_pile'])->not->toContain('charge')
         ->and(collect($events)->pluck('type'))->toContain('golem_card_tucked');
 
-    foreach (['charge', 'charge'] as $cardKey) {
-        [$state] = $reflection->invoke(null, $state, $cardKey, $hpBefore);
+    foreach (['lurch', 'pound'] as $cardKey) {
+        [$state] = $reflection->invoke(null, $discard($state, $cardKey), $cardKey, $hpBefore);
     }
     expect($state->board['1,0']['tucked'])->toHaveCount(3);
 
-    [$state, $events] = $reflection->invoke(null, $state, 'charge', $hpBefore);
+    [$state, $events] = $reflection->invoke(null, $discard($state, 'fire-storm'), 'fire-storm', $hpBefore);
     expect($state->board['1,0']['tucked'])->toBe([])
-        ->and($state->golem['discard_pile'])->toContain('charge')
+        ->and(array_count_values($state->golem['discard_pile']))->toMatchArray(['charge' => 1, 'lurch' => 1, 'pound' => 1, 'fire-storm' => 1])
         ->and($state->prophecy)->toBe(2)
         ->and(collect($events)->pluck('type'))->toContain('defenders_guild_cards_returned');
+});
+
+test('Defenders\' Guild never tucks a second copy of a card that is already tucked', function () {
+    $state = startedGame();
+    $board = $state->board;
+    $board['1,0'] = [...$board['1,0'], 'location_key' => 'defenders-guild'];
+    $state = $state->with(['board' => $board]);
+    $state = $state->with(['golem' => $state->golemWith(['discard_pile' => ['fire-storm']])]);
+
+    $reflection = new ReflectionMethod(GameEngine::class, 'maybeTuckAtDefendersGuild');
+    $reflection->setAccessible(true);
+    $hpBefore = array_map(fn (array $w) => $w['hp'], $state->wanderers);
+
+    // A doubled card resolves twice from one physical copy.
+    [$state] = $reflection->invoke(null, $state, 'fire-storm', $hpBefore);
+    [$state, $events] = $reflection->invoke(null, $state, 'fire-storm', $hpBefore);
+
+    expect($state->board['1,0']['tucked'])->toBe(['fire-storm'])
+        ->and($state->golem['discard_pile'])->toBe([])
+        ->and($events)->toBe([]);
 });
 
 test('Defenders\' Guild does not tuck an attack card that actually dealt damage', function () {

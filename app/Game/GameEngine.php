@@ -6351,6 +6351,22 @@ final class GameEngine
             return [$state, []];
         }
 
+        // Every play path discards the card before resolving it, so the
+        // tuck has to take that physical copy back out of the discard
+        // pile. If it isn't there (a doubled card's second performance,
+        // after the first one already tucked it), there's no card left
+        // to tuck.
+        $golem = $state->golem;
+        $discardIndex = array_search($cardKey, array_reverse($golem['discard_pile'], true), true);
+
+        if ($discardIndex === false) {
+            return [$state, []];
+        }
+
+        unset($golem['discard_pile'][$discardIndex]);
+        $golem['discard_pile'] = array_values($golem['discard_pile']);
+        $state = $state->with(['golem' => $golem]);
+
         $board = $state->board;
         $tucked = [...$board[$guildKey]['tucked'], $cardKey];
         $events = [['type' => 'golem_card_tucked', 'role_key' => null, 'payload' => ['card_key' => $cardKey, 'location' => 'defenders-guild']]];
