@@ -31,6 +31,7 @@ function branchEmoji(
  */
 export function InsightFromTheFutureDialog({
     open,
+    effect,
     onOpenChange,
     deck,
     locationCatalog,
@@ -38,6 +39,8 @@ export function InsightFromTheFutureDialog({
     onChoose,
 }: {
     open: boolean;
+    /** The card's own text, verbatim from the card data. */
+    effect?: string;
     onOpenChange: (open: boolean) => void;
     deck: string[];
     locationCatalog: Record<string, LocationCatalogEntry>;
@@ -57,8 +60,7 @@ export function InsightFromTheFutureDialog({
                         ⏳ An insight from the future
                     </DialogTitle>
                     <DialogDescription>
-                        Choose one Location to place face-up into the Emperor's
-                        hand. The rest of the deck is shuffled afterward.
+                        {effect}
                     </DialogDescription>
                 </DialogHeader>
 

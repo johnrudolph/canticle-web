@@ -19,6 +19,7 @@ import type { GlyphCatalogEntry } from '@/types/game';
  */
 export function CabalistBrandDialog({
     open,
+    effect,
     activeGlyphs,
     glyphCatalog,
     processing,
@@ -26,6 +27,8 @@ export function CabalistBrandDialog({
     onCancel,
 }: {
     open: boolean;
+    /** The card's own text, verbatim from the card data. */
+    effect?: string;
     activeGlyphs: string[];
     glyphCatalog: Record<string, GlyphCatalogEntry>;
     processing: boolean;
@@ -50,8 +53,7 @@ export function CabalistBrandDialog({
                         🌑 Cabalist brand
                     </DialogTitle>
                     <DialogDescription className="break-words">
-                        Choose any Glyphs on the Golem's mat to discard
-                        (optional), then the Golem plays 3 cards.
+                        {effect}
                     </DialogDescription>
                 </DialogHeader>
 

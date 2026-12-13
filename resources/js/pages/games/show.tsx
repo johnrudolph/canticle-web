@@ -571,7 +571,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             case 'quantum-robes': {
                 setWandererPrompt({
                     title: 'Quantum robes',
-                    description: 'Swap places with any other Wanderer.',
+                    description: game.relic_catalog['quantum-robes']?.effect,
                     candidates: otherWanderers.map((r) => ({
                         role: r,
                         label: wandererLabelFor(r),
@@ -757,8 +757,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     ).filter((k): k is string => !!k);
                     setRelicPrompt({
                         title: 'Warlock’s robes',
-                        description:
-                            'Pick one of your Relics for them to use, or one of theirs for you to use.',
+                        description: game.relic_catalog['warlocks-robes']?.effect,
                         candidates: [
                             ...myRelics.map((k) => ({
                                 key: `ally_uses_mine:${k}`,
@@ -922,8 +921,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 }
                 setRelicPrompt({
                     title: 'Armistice',
-                    description:
-                        'Which Relics (across everyone sharing the Golem’s space) get trashed? Every 4, 1 Golem discard card is trashed and you gain 📜.',
+                    description: game.relic_catalog['armistice']?.effect,
                     multiple: true,
                     confirmLabel: 'Trash',
                     candidates,
@@ -1032,8 +1030,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             case 'shear': {
                 setRelicPrompt({
                     title: 'Shear',
-                    description:
-                        'Trash any number of the face-up prepared Golem cards.',
+                    description: game.relic_catalog['shear']?.effect,
                     multiple: true,
                     confirmLabel: 'Trash',
                     candidates: state.golem.revealed.map(({ key }, i) => ({
@@ -1068,8 +1065,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     .map(([r]) => r);
                 setRelicPrompt({
                     title: 'Degenerate jig',
-                    description:
-                        'Who takes an extra action (and gains a Shame token)?',
+                    description: game.relic_catalog['degenerate-jig']?.effect,
                     multiple: true,
                     confirmLabel: 'Confirm',
                     candidates: eligible.map((r) => ({
@@ -1193,8 +1189,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
 
                 setRelicPrompt({
                     title: 'Timeless waltz',
-                    description:
-                        'Who moves (each may go to any space)?',
+                    description: game.relic_catalog['timeless-waltz']?.effect,
                     multiple: true,
                     confirmLabel: 'Confirm',
                     candidates: eligible.map((r) => ({
@@ -1762,10 +1757,13 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         state.golem.glyphs.includes('revelatory') &&
                         state.active_wanderer_role &&
                         myRoles.includes(state.active_wanderer_role) && (
-                            <div className="absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs shadow-md">
+                            <div className="absolute top-2 left-1/2 z-10 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs shadow-md">
                                 <span>
-                                    Revelatory: sacrifice Health for your next
-                                    move?
+                                    Revelatory:{' '}
+                                    {
+                                        game.glyph_catalog['revelatory']
+                                            ?.description
+                                    }
                                 </span>
                                 <input
                                     type="number"
@@ -1845,8 +1843,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         )}
                         {state.golem_skipped && (
                             <p className="mt-1 font-medium">
-                                💨 The Golem is gone — Poof! No more Golem
-                                phases this game.
+                                💨 Poof: {game.relic_catalog['poof']?.effect}
                             </p>
                         )}
                     </div>
@@ -1903,11 +1900,10 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                 {emperorStep === 'location' && (
                                     <>
                                         <p className="mb-2 text-xs text-muted-foreground">
-                                            Play 1 Location from your hand
-                                            (click it, then click a highlighted
-                                            space on the board). Grayed-out ones
-                                            have nowhere on the board they could
-                                            go right now.
+                                            Play 1 Location from your hand. If
+                                            it has “Must be built adjacent to,”
+                                            it must be adjacent to Locations
+                                            that produce those symbols.
                                         </p>
                                         <div className="flex flex-col gap-1">
                                             {state.location_hand.map((key) => {
@@ -1996,19 +1992,8 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                 {emperorStep === 'infrastructure' && (
                                     <>
                                         <p className="mb-2 text-xs text-muted-foreground">
-                                            Place up to{' '}
-                                            {state.infrastructure_cap_this_turn}{' '}
-                                            Infrastructure token
-                                            {state.infrastructure_cap_this_turn ===
-                                            1
-                                                ? ''
-                                                : 's'}{' '}
-                                            from your pool (optional — click a
-                                            type, then a highlighted space on
-                                            the board).
-                                            {state.infrastructure_cap_this_turn >
-                                                2 &&
-                                                " Raised by Builder's gloves."}
+                                            Play 2 Infrastructure tokens if you
+                                            have any in your pool.
                                         </p>
                                         <p className="mb-1 text-sm font-medium">
                                             Infrastructure (
@@ -2143,10 +2128,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                     <>
                                         <p className="mb-2 text-xs text-muted-foreground">
                                             Discard as many cards from your hand
-                                            as you want, then draw back up to 5.
-                                            Mark the ones to discard (or none),
-                                            then confirm below — this ends your
-                                            turn.
+                                            as you want. Draw back up to 5.
                                         </p>
                                         <div className="flex flex-col gap-1">
                                             {state.location_hand.map((key) => {
@@ -2383,7 +2365,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                         </TooltipTrigger>
                                                         <TooltipContent>
                                                             {exhausted
-                                                                ? 'At 0 Health, resting is the only action you can take.'
+                                                                ? '🌿: increase Health by 1 (if you are at 0 HP this is the only action you can perform)'
                                                                 : 'No face-down Relics left here to search for.'}
                                                         </TooltipContent>
                                                     </Tooltip>
@@ -2536,7 +2518,9 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                             setRelicPrompt({
                                                 title: 'Smoldering',
                                                 description:
-                                                    'Trash any of your Relics for 2 Health each.',
+                                                    game.glyph_catalog[
+                                                        'smoldering'
+                                                    ]?.description,
                                                 multiple: true,
                                                 confirmLabel: 'Trash',
                                                 candidates:
@@ -2945,6 +2929,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             />
 
             <InsightFromTheFutureDialog
+                effect={game.relic_catalog['an-insight-from-the-future']?.effect}
                 open={insightPeek !== null}
                 onOpenChange={(open) => !open && setInsightPeek(null)}
                 deck={insightPeek?.deck ?? []}
@@ -2962,6 +2947,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             />
 
             <InvigorationDialog
+                effect={game.relic_catalog['invigoration']?.effect}
                 open={
                     state.pending_invigoration !== null &&
                     myRoles.includes(state.pending_invigoration)
@@ -2977,6 +2963,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             />
 
             <CabalistBrandDialog
+                effect={game.relic_catalog['cabalist-brand']?.effect}
                 open={cabalistBrandPrompt !== null}
                 activeGlyphs={state.golem.glyphs}
                 glyphCatalog={game.glyph_catalog}
@@ -3044,7 +3031,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     myRoles.includes(statusTokenChoice.role)
                 }
                 title="Burn token"
-                description="Which slot should it go into? Choosing a slot with a Relic in it drops that Relic."
+                description="When a Wanderer receives a Burn Token, they choose which Relic slot it goes into. If there was a Relic there, they drop it. They cannot equip a Relic there until the Burn is healed."
                 candidates={
                     statusTokenChoice
                         ? (
@@ -3086,6 +3073,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             />
 
             <RiftInTimeDialog
+                effect={game.relic_catalog['rift-in-time']?.effect}
                 open={
                     state.pending_rift_in_time !== null &&
                     myRoles.includes(state.pending_rift_in_time)
@@ -3103,6 +3091,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
             />
 
             <EpiphanyDialog
+                effect={game.relic_catalog['epiphany']?.effect}
                 open={
                     state.pending_epiphany !== null &&
                     myRoles.includes(state.pending_epiphany)
@@ -3162,7 +3151,9 @@ export default function GameShow({ game }: { game: GameSummary }) {
             <RelicPickerDialog
                 open={!!rushOfCompanionshipRole && !boardPick}
                 title="A rush of companionship"
-                description="You may move to a space with another Wanderer before everyone heals."
+                description={
+                    game.relic_catalog['a-rush-of-companionship']?.effect
+                }
                 candidates={[
                     { key: 'move', label: 'Move to another Wanderer' },
                     { key: 'skip', label: "Don't move" },

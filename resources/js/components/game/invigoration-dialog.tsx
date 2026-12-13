@@ -18,10 +18,13 @@ import {
  */
 export function InvigorationDialog({
     open,
+    effect,
     processing,
     onDecide,
 }: {
     open: boolean;
+    /** The card's own text, verbatim from the card data. */
+    effect?: string;
     processing: boolean;
     onDecide: (take: boolean) => void;
 }) {
@@ -37,8 +40,7 @@ export function InvigorationDialog({
                         🌑 Invigoration
                     </DialogTitle>
                     <DialogDescription className="break-words">
-                        You may lose 7 Health in exchange for 2 extra actions
-                        this round.
+                        {effect}
                     </DialogDescription>
                 </DialogHeader>
 
