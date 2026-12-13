@@ -449,10 +449,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
 
     useGamePolling(game.code, applyPoll);
 
-    function post(
-        url: string,
-        data: Record<string, FormDataConvertible> = {},
-    ) {
+    function post(url: string, data: Record<string, FormDataConvertible> = {}) {
         router.post(url, data, {
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
@@ -757,7 +754,8 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     ).filter((k): k is string => !!k);
                     setRelicPrompt({
                         title: 'Warlock’s robes',
-                        description: game.relic_catalog['warlocks-robes']?.effect,
+                        description:
+                            game.relic_catalog['warlocks-robes']?.effect,
                         candidates: [
                             ...myRelics.map((k) => ({
                                 key: `ally_uses_mine:${k}`,
@@ -1008,7 +1006,8 @@ export default function GameShow({ game }: { game: GameSummary }) {
             case 'rod': {
                 setRelicPrompt({
                     title: 'Rod',
-                    description: "Discard which active Glyph from the Golem's mat?",
+                    description:
+                        "Discard which active Glyph from the Golem's mat?",
                     candidates: state.golem.glyphs.map((key, i) => ({
                         key: `${key}:${i}`,
                         label: game.glyph_catalog[key]?.name ?? key,
@@ -1106,8 +1105,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
 
                 const golemLoc = state.golem.cell
                     ? locationCatalog[
-                          state.board[cellKey(state.golem.cell)]
-                              ?.location_key
+                          state.board[cellKey(state.golem.cell)]?.location_key
                       ]
                     : undefined;
                 const golemEligible = golemLoc?.produces_emoji === '⏳';
@@ -1125,7 +1123,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     }
                     setRelicPrompt({
                         title: 'Timeless waltz',
-                        description: "Move the Golem too?",
+                        description: 'Move the Golem too?',
                         candidates: [
                             { key: 'move', label: 'Move the Golem' },
                             { key: 'skip', label: "Don't move the Golem" },
@@ -1136,9 +1134,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                 setBoardPick({
                                     description:
                                         'Timeless waltz: move the Golem to which space?',
-                                    eligible: new Set(
-                                        Object.keys(state.board),
-                                    ),
+                                    eligible: new Set(Object.keys(state.board)),
                                     onPick: (cell) => {
                                         setBoardPick(null);
                                         submitMove(role, {
@@ -1464,8 +1460,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                         disabled={
                                             processing ||
                                             (game.emperor_picks_starting_locations &&
-                                                startingLocationKeys ===
-                                                    null)
+                                                startingLocationKeys === null)
                                         }
                                         onClick={() =>
                                             post(games.start(game.code).url)
@@ -2891,9 +2886,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                     newRelic ? state.wanderers[newRelic.role].equipped : null
                 }
                 burnedSlots={
-                    newRelic
-                        ? state.wanderers[newRelic.role].burned_slots
-                        : []
+                    newRelic ? state.wanderers[newRelic.role].burned_slots : []
                 }
                 hasCalloused={
                     !!newRelic &&
@@ -2929,7 +2922,9 @@ export default function GameShow({ game }: { game: GameSummary }) {
             />
 
             <InsightFromTheFutureDialog
-                effect={game.relic_catalog['an-insight-from-the-future']?.effect}
+                effect={
+                    game.relic_catalog['an-insight-from-the-future']?.effect
+                }
                 open={insightPeek !== null}
                 onOpenChange={(open) => !open && setInsightPeek(null)}
                 deck={insightPeek?.deck ?? []}
@@ -3174,7 +3169,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                         );
                         setBoardPick({
                             description:
-                                'A rush of companionship: move to which Wanderer\'s space?',
+                                "A rush of companionship: move to which Wanderer's space?",
                             eligible: occupiedKeys,
                             onPick: (cell) => {
                                 setBoardPick(null);

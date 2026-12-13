@@ -14,7 +14,10 @@ export const RELIC_TYPES = ['Action', 'Passive', 'Event'];
  * hardcoded list here — this file used to keep its own copy of the
  * branch taxonomy and it drifted out of sync with the backend's.
  */
-export function relicColumns(locationNames: string[], symbols: string[]): ColumnDef[] {
+export function relicColumns(
+    locationNames: string[],
+    symbols: string[],
+): ColumnDef[] {
     return [
         {
             key: 'location',
@@ -23,7 +26,13 @@ export function relicColumns(locationNames: string[], symbols: string[]): Column
             filterable: true,
             options: locationNames,
         },
-        { key: 'slot', label: 'Slot', type: 'select', filterable: true, options: RELIC_SLOTS },
+        {
+            key: 'slot',
+            label: 'Slot',
+            type: 'select',
+            filterable: true,
+            options: RELIC_SLOTS,
+        },
         {
             key: 'type',
             label: 'Type',
@@ -66,8 +75,19 @@ export function locationColumns(branches: string[]): ColumnDef[] {
     return [
         { key: 'lore', label: 'Lore', type: 'textarea' },
         { key: 'rule', label: 'Rule', type: 'textarea', showInTable: true },
-        { key: 'costs', label: 'Costs', type: 'multiselect', options: branches },
-        { key: 'produces', label: 'Produces', type: 'select', filterable: true, options: branches },
+        {
+            key: 'costs',
+            label: 'Costs',
+            type: 'multiselect',
+            options: branches,
+        },
+        {
+            key: 'produces',
+            label: 'Produces',
+            type: 'select',
+            filterable: true,
+            options: branches,
+        },
         { key: 'relics', label: 'Relics', type: 'text', showInTable: true },
         { key: 'is_starter', label: 'Is starter', type: 'boolean' },
         { key: 'is_advanced', label: 'Is advanced', type: 'boolean' },
@@ -85,8 +105,19 @@ export function locationColumns(branches: string[]): ColumnDef[] {
  */
 export function glyphColumns(types: string[]): ColumnDef[] {
     return [
-        { key: 'type', label: 'Type', type: 'select', filterable: true, options: types },
-        { key: 'description', label: 'Description', type: 'textarea', showInTable: true },
+        {
+            key: 'type',
+            label: 'Type',
+            type: 'select',
+            filterable: true,
+            options: types,
+        },
+        {
+            key: 'description',
+            label: 'Description',
+            type: 'textarea',
+            showInTable: true,
+        },
     ];
 }
 

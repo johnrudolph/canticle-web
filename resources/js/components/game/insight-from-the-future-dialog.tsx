@@ -59,9 +59,7 @@ export function InsightFromTheFutureDialog({
                     <DialogTitle className="text-2xl">
                         ⏳ An insight from the future
                     </DialogTitle>
-                    <DialogDescription>
-                        {effect}
-                    </DialogDescription>
+                    <DialogDescription>{effect}</DialogDescription>
                 </DialogHeader>
 
                 <div className="flex max-h-96 flex-col gap-1 overflow-y-auto">
@@ -88,11 +86,10 @@ export function InsightFromTheFutureDialog({
                                             ? 'Adjacency: none'
                                             : `Adjacency: ${loc.costs
                                                   .map((c) => {
-                                                      const emoji =
-                                                          branchEmoji(
-                                                              c,
-                                                              locationCatalog,
-                                                          );
+                                                      const emoji = branchEmoji(
+                                                          c,
+                                                          locationCatalog,
+                                                      );
                                                       return emoji
                                                           ? `${emoji} ${c}`
                                                           : c;
@@ -101,7 +98,7 @@ export function InsightFromTheFutureDialog({
                                     </span>
                                 )}
                                 {loc?.back_text && (
-                                    <span className="text-xs text-muted-foreground whitespace-pre-wrap">
+                                    <span className="text-xs whitespace-pre-wrap text-muted-foreground">
                                         {loc.back_text}
                                     </span>
                                 )}

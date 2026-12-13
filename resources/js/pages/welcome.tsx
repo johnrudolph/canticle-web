@@ -109,8 +109,8 @@ export default function Welcome({ games: openGames }: { games: OpenGame[] }) {
                                     htmlFor="exclude_advanced_locations"
                                     className="font-normal"
                                 >
-                                    Exclude Advanced Locations (recommended
-                                    for your first game)
+                                    Exclude Advanced Locations (recommended for
+                                    your first game)
                                 </Label>
                             </div>
 

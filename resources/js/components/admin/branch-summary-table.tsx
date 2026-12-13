@@ -4,7 +4,10 @@ import type { BranchSummary } from '@/types/admin';
 export function BranchSummaryTable({ summary }: { summary: BranchSummary }) {
     const { branches, emoji, relicCounts, locationCounts } = summary;
 
-    const relicTotal = branches.reduce((sum, b) => sum + (relicCounts[b] ?? 0), 0);
+    const relicTotal = branches.reduce(
+        (sum, b) => sum + (relicCounts[b] ?? 0),
+        0,
+    );
     const locationTotal = branches.reduce(
         (sum, b) => sum + (locationCounts[b] ?? 0),
         0,
@@ -38,9 +41,7 @@ export function BranchSummaryTable({ summary }: { summary: BranchSummary }) {
                                 {relicCounts[branch] ?? 0}
                             </td>
                         ))}
-                        <td className="px-3 py-2 font-medium">
-                            {relicTotal}
-                        </td>
+                        <td className="px-3 py-2 font-medium">{relicTotal}</td>
                     </tr>
                     <tr className="border-b last:border-0">
                         <td className="px-3 py-2 font-medium">Locations</td>

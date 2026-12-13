@@ -73,16 +73,14 @@ export default function AdminRuleBook({ content }: { content: string }) {
                     </DialogHeader>
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="justification">
-                            This gets attached to the change so it can be
-                            pulled into the PR that updates the actual game
-                            logic to match.
+                            This gets attached to the change so it can be pulled
+                            into the PR that updates the actual game logic to
+                            match.
                         </Label>
                         <Textarea
                             id="justification"
                             value={justification}
-                            onChange={(e) =>
-                                setJustification(e.target.value)
-                            }
+                            onChange={(e) => setJustification(e.target.value)}
                             autoFocus
                         />
                     </div>

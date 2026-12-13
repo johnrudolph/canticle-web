@@ -54,9 +54,7 @@ export function RelicSlotTypeMatrix({ summary }: { summary: RelicSummary }) {
                                 {columnTotal(column)}
                             </td>
                         ))}
-                        <td className="px-3 py-2 font-medium">
-                            {grandTotal}
-                        </td>
+                        <td className="px-3 py-2 font-medium">{grandTotal}</td>
                     </tr>
                 </tbody>
             </table>

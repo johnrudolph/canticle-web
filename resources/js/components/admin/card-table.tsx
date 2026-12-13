@@ -105,12 +105,8 @@ export function CardTable({
 
         if (textColumn && prophecyFilter !== 'all') {
             rows = rows.filter((c) => {
-                const hasProphecy = cellValue(c, textColumn.key).includes(
-                    '📜',
-                );
-                return prophecyFilter === 'yes'
-                    ? hasProphecy
-                    : !hasProphecy;
+                const hasProphecy = cellValue(c, textColumn.key).includes('📜');
+                return prophecyFilter === 'yes' ? hasProphecy : !hasProphecy;
             });
         }
 
@@ -145,7 +141,9 @@ export function CardTable({
     const headerColumns: ColumnDef[] = [
         { key: 'name', label: 'Name', type: 'text' },
         ...showInTableColumns,
-        ...(hidePrint ? [] : [{ key: 'print', label: 'Print', type: 'boolean' as const }]),
+        ...(hidePrint
+            ? []
+            : [{ key: 'print', label: 'Print', type: 'boolean' as const }]),
         ...columns.filter((c) => c.filterable && !c.showInTable),
     ];
 
@@ -206,7 +204,9 @@ export function CardTable({
                         <Select
                             value={prophecyFilter}
                             onValueChange={(value) =>
-                                setProphecyFilter(value as typeof prophecyFilter)
+                                setProphecyFilter(
+                                    value as typeof prophecyFilter,
+                                )
                             }
                         >
                             <SelectTrigger size="sm">

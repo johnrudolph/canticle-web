@@ -8,7 +8,12 @@ import { locationColumns } from '@/lib/admin-columns';
 import comments from '@/routes/admin/comments';
 import locations from '@/routes/admin/locations';
 import relics from '@/routes/admin/relics';
-import type { BranchSummary, CardRecord, ColumnDef, LinkedRelic } from '@/types/admin';
+import type {
+    BranchSummary,
+    CardRecord,
+    ColumnDef,
+    LinkedRelic,
+} from '@/types/admin';
 
 function requiredRelicsColumn(): ColumnDef {
     return {
@@ -17,7 +22,8 @@ function requiredRelicsColumn(): ColumnDef {
         type: 'text',
         showInTable: true,
         render: (card) => {
-            const linked = (card.linked_relics as LinkedRelic[] | undefined) ?? [];
+            const linked =
+                (card.linked_relics as LinkedRelic[] | undefined) ?? [];
             if (linked.length === 0) return '';
             return (
                 <div className="flex flex-wrap gap-x-2 gap-y-1">

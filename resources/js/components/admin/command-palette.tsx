@@ -44,9 +44,15 @@ export function CommandPalette() {
             .then((res) => res.json() as Promise<CardsApiResponse>)
             .then((data) => {
                 setItems([
-                    ...data.locations.map((c) => toItem(c, 'Location', locations.show(c.id).url)),
-                    ...data.relics.map((c) => toItem(c, 'Relic', relics.show(c.id).url)),
-                    ...data.glyphs.map((c) => toItem(c, 'Glyph', glyphs.show(c.id).url)),
+                    ...data.locations.map((c) =>
+                        toItem(c, 'Location', locations.show(c.id).url),
+                    ),
+                    ...data.relics.map((c) =>
+                        toItem(c, 'Relic', relics.show(c.id).url),
+                    ),
+                    ...data.glyphs.map((c) =>
+                        toItem(c, 'Glyph', glyphs.show(c.id).url),
+                    ),
                     ...data.golem_cards.map((c) =>
                         toItem(c, 'Golem Card', golemCards.show(c.id).url),
                     ),

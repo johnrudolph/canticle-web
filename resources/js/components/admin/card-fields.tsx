@@ -32,7 +32,10 @@ interface CardFieldsProps {
     shortcutsEnabled?: boolean;
 }
 
-function initialValueFor(col: ColumnDef, card: CardRecord | null): FormDataConvertible {
+function initialValueFor(
+    col: ColumnDef,
+    card: CardRecord | null,
+): FormDataConvertible {
     if (col.type === 'multiselect') {
         // The only multiselect in practice is Locations' `costs`, backed
         // by 4 flat DB columns rather than one — everything else would
@@ -44,7 +47,7 @@ function initialValueFor(col: ColumnDef, card: CardRecord | null): FormDataConve
                 ),
             );
         }
-        return JSON.stringify(card ? (card[col.key] as string[]) ?? [] : []);
+        return JSON.stringify(card ? ((card[col.key] as string[]) ?? []) : []);
     }
 
     if (card) return card[col.key] as FormDataConvertible;
@@ -75,7 +78,9 @@ export function CardFields({
     ];
 
     const [data, setData] = useState<Record<string, FormDataConvertible>>(() =>
-        Object.fromEntries(allColumns.map((c) => [c.key, initialValueFor(c, card)])),
+        Object.fromEntries(
+            allColumns.map((c) => [c.key, initialValueFor(c, card)]),
+        ),
     );
     const [newComment, setNewComment] = useState('');
     const [deleteReason, setDeleteReason] = useState('');
@@ -87,7 +92,9 @@ export function CardFields({
     // actually changes (including switching to/from "new").
     useEffect(() => {
         setData(
-            Object.fromEntries(allColumns.map((c) => [c.key, initialValueFor(c, card)])),
+            Object.fromEntries(
+                allColumns.map((c) => [c.key, initialValueFor(c, card)]),
+            ),
         );
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [card?.id]);
@@ -113,7 +120,10 @@ export function CardFields({
         const payload: Record<string, FormDataConvertible> = {};
         for (const [key, value] of Object.entries(data)) {
             const col = allColumns.find((c) => c.key === key);
-            payload[key] = col?.type === 'multiselect' ? JSON.parse(value as string) : value;
+            payload[key] =
+                col?.type === 'multiselect'
+                    ? JSON.parse(value as string)
+                    : value;
         }
 
         setErrors({});
@@ -181,7 +191,10 @@ export function CardFields({
                                         : '__none__'
                                 }
                                 onValueChange={(value) =>
-                                    set(col.key, value === '__none__' ? '' : value)
+                                    set(
+                                        col.key,
+                                        value === '__none__' ? '' : value,
+                                    )
                                 }
                             >
                                 <SelectTrigger id={col.key}>
@@ -189,7 +202,9 @@ export function CardFields({
                                 </SelectTrigger>
                                 <SelectContent>
                                     {col.allowNone !== false && (
-                                        <SelectItem value="__none__">—</SelectItem>
+                                        <SelectItem value="__none__">
+                                            —
+                                        </SelectItem>
                                     )}
                                     {(col.options ?? []).map((option) => (
                                         <SelectItem key={option} value={option}>
@@ -237,13 +252,17 @@ export function CardFields({
                                 <Textarea
                                     id={col.key}
                                     value={String(data[col.key] ?? '')}
-                                    onChange={(e) => set(col.key, e.target.value)}
+                                    onChange={(e) =>
+                                        set(col.key, e.target.value)
+                                    }
                                 />
                             ) : (
                                 <Input
                                     id={col.key}
                                     value={String(data[col.key] ?? '')}
-                                    onChange={(e) => set(col.key, e.target.value)}
+                                    onChange={(e) =>
+                                        set(col.key, e.target.value)
+                                    }
                                 />
                             )}
                         </>
@@ -317,7 +336,9 @@ export function CardFields({
                             <Input
                                 id="delete-reason"
                                 value={deleteReason}
-                                onChange={(e) => setDeleteReason(e.target.value)}
+                                onChange={(e) =>
+                                    setDeleteReason(e.target.value)
+                                }
                             />
                             <div className="flex gap-2">
                                 <Button
@@ -349,7 +370,8 @@ export function CardFields({
 
             {Object.keys(errors).length > 0 && (
                 <p className="text-sm text-destructive">
-                    Couldn't save — see the field{Object.keys(errors).length > 1 ? 's' : ''} marked above.
+                    Couldn't save — see the field
+                    {Object.keys(errors).length > 1 ? 's' : ''} marked above.
                 </p>
             )}
 
