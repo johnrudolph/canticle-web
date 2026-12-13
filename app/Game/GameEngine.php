@@ -6564,9 +6564,7 @@ final class GameEngine
                 $events = [...$events, ...$e];
                 break;
 
-                // Char — its key predates the Scar → Burn rename and is
-                // frozen like every other card key.
-            case 'scar':
+            case 'scar': // Char — key predates the Burn rename; card keys are frozen.
                 $target = self::nearestWanderer($state);
                 [$state, $e] = self::golemMoveToward($state, $target, 1);
                 $events = [...$events, ...$e];
