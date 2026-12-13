@@ -36,7 +36,7 @@ class SeedCanticleCards extends Command
 {
     protected $signature = 'canticle:seed-cards';
 
-    protected $description = "Upsert resources/data/canticle/*.json into the locations/relics/glyphs/golem_cards tables";
+    protected $description = 'Upsert resources/data/canticle/*.json into the locations/relics/glyphs/golem_cards tables';
 
     public function handle(): int
     {

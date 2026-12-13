@@ -1,8 +1,11 @@
 <?php
 
 use App\Game\Board;
+use App\Game\Catalog\GlyphCatalog;
 use App\Game\Catalog\LocationCatalog;
+use App\Game\Catalog\RelicCatalog;
 use App\Game\GameEngine;
+use App\Game\InvalidMoveException;
 
 // startedGame() (GameEngineTest.php) is declared in a sibling file,
 // loaded in the same run. It puts both Wanderers and the Golem on the
@@ -57,7 +60,7 @@ test('Shear requires sharing the Golem\'s space', function () {
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
     expect(fn () => GameEngine::apply($state, 'wanderer_a', ['type' => 'use_relic', 'relic_key' => 'shear', 'card_keys' => []]))
-        ->toThrow(App\Game\InvalidMoveException::class);
+        ->toThrow(InvalidMoveException::class);
 });
 
 test('Golem influence discards an active Glyph and replaces it with a random Glyph of the same type', function () {
@@ -168,7 +171,7 @@ test('Enraged untaps everything the instant it becomes active, and blocks any fu
 
     $reflection = new ReflectionMethod(GameEngine::class, 'addGlyphOfType');
     $reflection->setAccessible(true);
-    $glyphType = App\Game\Catalog\GlyphCatalog::find('enraged')->type;
+    $glyphType = GlyphCatalog::find('enraged')->type;
     // Force Enraged specifically to the front of the deck so addGlyphOfType finds it deterministically.
     $deck = array_values(array_diff($state->glyphDeck, ['enraged']));
     array_unshift($deck, 'enraged');
@@ -411,7 +414,7 @@ test('Fragile Chapel awards 📜📜 at end of game only if it was never destroy
 
 test('Shroud of time trashes every equipped Relic (including itself) and replaces each from its branch deck', function () {
     $state = startedGame();
-    $burialRobesBranch = App\Game\Catalog\RelicCatalog::find('burial-robes')->symbol;
+    $burialRobesBranch = RelicCatalog::find('burial-robes')->symbol;
     $deckBefore = count($state->relicDecks[$burialRobesBranch] ?? []);
     $equipped = [
         ...$state->wanderers['wanderer_a']['equipped'],
@@ -431,7 +434,7 @@ test('Shroud of time trashes every equipped Relic (including itself) and replace
 
 test('Shroud of time leaves a slot empty if its branch deck is exhausted', function () {
     $state = startedGame();
-    $burialRobesBranch = App\Game\Catalog\RelicCatalog::find('burial-robes')->symbol;
+    $burialRobesBranch = RelicCatalog::find('burial-robes')->symbol;
     $relicDecks = $state->relicDecks;
     $relicDecks[$burialRobesBranch] = [];
     $equipped = [

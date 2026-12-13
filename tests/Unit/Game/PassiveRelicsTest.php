@@ -2,6 +2,8 @@
 
 use App\Game\Board;
 use App\Game\Catalog\GlyphCatalog;
+use App\Game\Catalog\Location;
+use App\Game\Catalog\LocationCatalog;
 use App\Game\GameEngine;
 use App\Game\InvalidMoveException;
 
@@ -141,12 +143,12 @@ test('Builder\'s gloves raises the Infrastructure cap to 3 while a holder is on 
     // never sees this fake entry, only this test's own board tweak does.
     $state = startedGame();
 
-    $catalogClass = new ReflectionClass(\App\Game\Catalog\LocationCatalog::class);
+    $catalogClass = new ReflectionClass(LocationCatalog::class);
     $cacheProperty = $catalogClass->getProperty('cache');
     $cacheProperty->setAccessible(true);
     $originalCache = $cacheProperty->getValue();
     $cache = $originalCache ?? [];
-    $cache['test-engineering-place'] = new \App\Game\Catalog\Location(
+    $cache['test-engineering-place'] = new Location(
         key: 'test-engineering-place',
         name: 'Test Engineering Place',
         lore: '',

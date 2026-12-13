@@ -2,6 +2,7 @@
 
 use App\Models\Cards\Branch;
 use App\Models\Cards\Location;
+use App\Models\Cards\Relic;
 use App\Models\User;
 
 function adminUser(): User
@@ -111,8 +112,8 @@ test('creating a location with costs and produces computes the emoji/boolean fie
 
 test('relic_names is derived from Relics whose location points at this Location, not typed in directly', function () {
     $admin = adminUser();
-    \App\Models\Cards\Relic::create(['key' => 'specific-relic-b', 'name' => 'Specific Relic B', 'location' => 'Relic-Linked Place']);
-    \App\Models\Cards\Relic::create(['key' => 'specific-relic-a', 'name' => 'Specific Relic A', 'location' => 'Relic-Linked Place']);
+    Relic::create(['key' => 'specific-relic-b', 'name' => 'Specific Relic B', 'location' => 'Relic-Linked Place']);
+    Relic::create(['key' => 'specific-relic-a', 'name' => 'Specific Relic A', 'location' => 'Relic-Linked Place']);
 
     $this->actingAs($admin)->post('/admin/locations', [
         'name' => 'Relic-Linked Place',
@@ -157,11 +158,11 @@ test('the locations index includes a branch summary of Relic and Location counts
 
     // The test DB is seeded with the real card set, so assert against
     // the baseline + what this test adds, not an absolute count.
-    $relicsBefore = \App\Models\Cards\Relic::where('symbol', '🎨')->count();
+    $relicsBefore = Relic::where('symbol', '🎨')->count();
     $locationsBefore = Location::where('produces', 'Art')->count();
 
-    \App\Models\Cards\Relic::create(['key' => 'art-relic-a', 'name' => 'Art Relic A', 'symbol' => '🎨']);
-    \App\Models\Cards\Relic::create(['key' => 'art-relic-b', 'name' => 'Art Relic B', 'symbol' => '🎨']);
+    Relic::create(['key' => 'art-relic-a', 'name' => 'Art Relic A', 'symbol' => '🎨']);
+    Relic::create(['key' => 'art-relic-b', 'name' => 'Art Relic B', 'symbol' => '🎨']);
     Location::create(['key' => 'art-place', 'name' => 'Art Place', 'produces' => 'Art']);
 
     $response = $this->actingAs($admin)->get('/admin/locations');

@@ -14,7 +14,7 @@ class ResolveCanticleComment extends Command
 {
     protected $signature = 'canticle:resolve-comment {id} {--note=}';
 
-    protected $description = "Mark a card comment resolved on prod, via the dev-sync API";
+    protected $description = 'Mark a card comment resolved on prod, via the dev-sync API';
 
     public function handle(): int
     {

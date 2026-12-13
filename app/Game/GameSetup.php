@@ -23,11 +23,11 @@ final class GameSetup
 
     /**
      * @param  ?list<string>  $chosenStarterKeys  When set (the Emperor
-     *                                             hand-picked their 6 starting Locations instead of a random
-     *                                             deal — rules.md: "the Emperor may choose their 6 starting
-     *                                             locations"), used verbatim as the 6 starting keys instead of
-     *                                             the random draw below. Caller is responsible for validating
-     *                                             these are exactly 6 distinct is_starter keys.
+     *                                            hand-picked their 6 starting Locations instead of a random
+     *                                            deal — rules.md: "the Emperor may choose their 6 starting
+     *                                            locations"), used verbatim as the 6 starting keys instead of
+     *                                            the random draw below. Caller is responsible for validating
+     *                                            these are exactly 6 distinct is_starter keys.
      */
     public static function create(int $wandererCount, bool $excludeAdvanced = false, ?array $chosenStarterKeys = null): GameState
     {

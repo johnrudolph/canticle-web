@@ -14,7 +14,7 @@ class ResolveRulebookChange extends Command
 {
     protected $signature = 'canticle:resolve-rulebook-change {id} {--note=}';
 
-    protected $description = "Mark a rulebook revision resolved on prod, via the dev-sync API";
+    protected $description = 'Mark a rulebook revision resolved on prod, via the dev-sync API';
 
     public function handle(): int
     {
