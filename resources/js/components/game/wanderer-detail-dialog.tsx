@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { EquipSlot, RelicCatalogEntry, WandererState } from '@/types/game';
+import { visibleEquipSlots } from './equip-slots';
 import { HealthBar } from './health-bar';
 import { ShameTrack } from './shame-track';
 import { RoleAvatar } from './role-avatar';
@@ -14,6 +15,8 @@ import { RoleAvatar } from './role-avatar';
 const SLOT_LABELS: Record<EquipSlot, string> = {
     body: '🥋 Body',
     mind: '🧠 Mind',
+    mind_2: '🧠 Mind',
+    mind_3: '🧠 Mind',
     hand_left: '🖐️ Hand',
     hand_right: '🖐️ Hand',
     bag: '👝 Bag',
@@ -84,7 +87,7 @@ export function WandererDetailDialog({
     // Inflamed will lets a slot be Burned AND hold a Relic at once, so
     // a burned-but-empty slot needs its own row rather than relying on
     // a sentinel value inside `equipped`.
-    const equippedEntries = (Object.keys(SLOT_LABELS) as EquipSlot[])
+    const equippedEntries = visibleEquipSlots(wanderer.equipped)
         .map((slot) => ({
             slot,
             relicKey: wanderer.equipped[slot],
