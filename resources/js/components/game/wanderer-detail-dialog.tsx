@@ -6,21 +6,11 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import type { EquipSlot, RelicCatalogEntry, WandererState } from '@/types/game';
+import type { RelicCatalogEntry, WandererState } from '@/types/game';
 import { visibleEquipSlots } from './equip-slots';
 import { HealthBar } from './health-bar';
 import { ShameTrack } from './shame-track';
 import { RoleAvatar } from './role-avatar';
-
-const SLOT_LABELS: Record<EquipSlot, string> = {
-    body: '🥋 Body',
-    mind: '🧠 Mind',
-    mind_2: '🧠 Mind',
-    mind_3: '🧠 Mind',
-    hand_left: '🖐️ Hand',
-    hand_right: '🖐️ Hand',
-    bag: '👝 Bag',
-};
 
 // Burn is a status marker, not a Relic — the engine stores it in an
 // equip slot, so this has to special-case this sentinel key rather
