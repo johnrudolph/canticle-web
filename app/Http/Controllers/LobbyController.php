@@ -51,8 +51,10 @@ class LobbyController extends Controller
             'created_by_user_id' => Auth::id(),
         ]);
 
+        // Every role starts seated with the host; they release any role
+        // they want another player to claim.
         foreach (RoleKeys::all($game->wanderer_count, $game->golem_enabled) as $roleKey) {
-            GameRole::create(['game_id' => $game->id, 'role_key' => $roleKey]);
+            GameRole::create(['game_id' => $game->id, 'role_key' => $roleKey, 'user_id' => Auth::id()]);
         }
 
         return to_route('games.show', $game);
