@@ -6,6 +6,7 @@ import { ActivityLog } from '@/components/game/activity-log';
 import { CabalistBrandDialog } from '@/components/game/cabalist-brand-dialog';
 import { EpiphanyDialog } from '@/components/game/epiphany-dialog';
 import { EventRelicDialog } from '@/components/game/event-relic-dialog';
+import { BASE_EQUIP_SLOTS } from '@/components/game/equip-slots';
 import { GolemPanel } from '@/components/game/golem-panel';
 import { GolemTurnSpotlightDialog } from '@/components/game/golem-turn-spotlight-dialog';
 import { HexBoard } from '@/components/game/hex-board';
@@ -3049,29 +3050,23 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 description="When a Wanderer receives a Burn Token, they choose which Relic slot it goes into. If there was a Relic there, they drop it. They cannot equip a Relic there until the Burn is healed."
                 candidates={
                     statusTokenChoice
-                        ? (
-                              Object.keys(SLOT_LABELS) as Array<
-                                  keyof typeof SLOT_LABELS
-                              >
-                          )
-                              .filter(
-                                  (slot) =>
-                                      !state.wanderers[
-                                          statusTokenChoice.role
-                                      ].burned_slots.includes(slot),
-                              )
-                              .map((slot) => {
-                                  const occupant =
-                                      state.wanderers[statusTokenChoice.role]
-                                          .equipped[slot];
-                                  const occupantLabel = occupant
-                                      ? ` (drops ${game.relic_catalog[occupant]?.name ?? occupant})`
-                                      : '';
-                                  return {
-                                      key: slot,
-                                      label: `${SLOT_LABELS[slot]}${occupantLabel}`,
-                                  };
-                              })
+                        ? BASE_EQUIP_SLOTS.filter(
+                              (slot) =>
+                                  !state.wanderers[
+                                      statusTokenChoice.role
+                                  ].burned_slots.includes(slot),
+                          ).map((slot) => {
+                              const occupant =
+                                  state.wanderers[statusTokenChoice.role]
+                                      .equipped[slot];
+                              const occupantLabel = occupant
+                                  ? ` (drops ${game.relic_catalog[occupant]?.name ?? occupant})`
+                                  : '';
+                              return {
+                                  key: slot,
+                                  label: `${SLOT_LABELS[slot]}${occupantLabel}`,
+                              };
+                          })
                         : []
                 }
                 relicCatalog={{}}

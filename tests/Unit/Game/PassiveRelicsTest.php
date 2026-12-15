@@ -656,6 +656,25 @@ test('An expansive mind grants two extra Mind slots, usable only while it occupi
     expect($state->wanderers['wanderer_a']['equipped']['mind_2'])->toBe('shamlessness');
 });
 
+test('An expansive mind: a second Mind card goes into mind_3 without replacing the ones already equipped', function () {
+    $state = startedGame();
+    $equipped = [
+        ...$state->wanderers['wanderer_a']['equipped'],
+        'mind' => 'an-expansive-mind', 'mind_2' => 'shamlessness',
+    ];
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', [
+        'equipped' => $equipped, 'holding' => ['a-keen-eye'],
+    ])]);
+
+    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'equip_relic', 'relic_key' => 'a-keen-eye', 'slot' => 'mind_3']);
+
+    $after = $state->wanderers['wanderer_a']['equipped'];
+    expect($after['mind'])->toBe('an-expansive-mind')
+        ->and($after['mind_2'])->toBe('shamlessness')
+        ->and($after['mind_3'])->toBe('a-keen-eye')
+        ->and($state->wanderers['wanderer_a']['holding'])->toBe([]);
+});
+
 test('mind_2/mind_3 reject equipping without An expansive mind occupying mind', function () {
     $state = startedGame();
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['holding' => ['shamlessness']])]);

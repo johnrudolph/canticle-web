@@ -5,7 +5,14 @@ export type RoleKey =
     | 'emperor'
     | 'golem';
 
-export type EquipSlot = 'body' | 'mind' | 'hand_left' | 'hand_right' | 'bag';
+export type EquipSlot =
+    | 'body'
+    | 'mind'
+    | 'mind_2'
+    | 'mind_3'
+    | 'hand_left'
+    | 'hand_right'
+    | 'bag';
 
 export interface RoleSummary {
     role_key: RoleKey;

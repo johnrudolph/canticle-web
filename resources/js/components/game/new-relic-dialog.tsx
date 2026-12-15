@@ -8,20 +8,16 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import type { EquipSlot, RelicCatalogEntry } from '@/types/game';
+import { equipSlotsForRelic } from './equip-slots';
 
 const SLOT_LABELS: Record<EquipSlot, string> = {
     body: '🥋 Body',
     mind: '🧠 Mind',
+    mind_2: '🧠 Mind',
+    mind_3: '🧠 Mind',
     hand_left: '🖐️ Hand (left)',
     hand_right: '🖐️ Hand (right)',
     bag: '👝 Bag',
-};
-
-const RELIC_SLOT_TO_EQUIP_SLOTS: Record<string, EquipSlot[]> = {
-    Body: ['body'],
-    Mind: ['mind'],
-    Bag: ['bag'],
-    Hand: ['hand_left', 'hand_right'],
 };
 
 export function NewRelicDialog({
@@ -49,9 +45,7 @@ export function NewRelicDialog({
 }) {
     if (!relicKey) return null;
 
-    const equipSlots = entry
-        ? (RELIC_SLOT_TO_EQUIP_SLOTS[entry.slot] ?? [])
-        : [];
+    const equipSlots = entry ? equipSlotsForRelic(entry.slot, equipped) : [];
 
     return (
         // No onOpenChange — there's no "decide later." The parent fully

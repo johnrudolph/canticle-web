@@ -6,6 +6,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { EquipSlot, RelicCatalogEntry, WandererState } from '@/types/game';
+import { equipSlotsForRelic, visibleEquipSlots } from './equip-slots';
 import { HealthBar } from './health-bar';
 import { ShameTrack } from './shame-track';
 import { RoleAvatar } from './role-avatar';
@@ -22,16 +23,11 @@ import { WandererDetailDialog } from './wanderer-detail-dialog';
 export const SLOT_LABELS: Record<EquipSlot, string> = {
     body: '🥋 Body',
     mind: '🧠 Mind',
+    mind_2: '🧠 Mind',
+    mind_3: '🧠 Mind',
     hand_left: '🖐️ Hand',
     hand_right: '🖐️ Hand',
     bag: '👝 Bag',
-};
-
-const RELIC_SLOT_TO_EQUIP_SLOTS: Record<string, EquipSlot[]> = {
-    Body: ['body'],
-    Mind: ['mind'],
-    Bag: ['bag'],
-    Hand: ['hand_left', 'hand_right'],
 };
 
 // Burn is a status marker, not a Relic — the engine stores it in an
@@ -343,7 +339,7 @@ export function WandererRelicPanel({
             )}
 
             <div className="grid grid-cols-2 gap-1">
-                {(Object.keys(SLOT_LABELS) as EquipSlot[]).map((slot) => {
+                {visibleEquipSlots(wanderer.equipped).map((slot) => {
                     const relicKey = wanderer.equipped[slot];
                     // Burn is tracked independently of `equipped` now —
                     // Calloused/Inflamed will lets a slot be Burned AND
@@ -527,7 +523,7 @@ export function WandererRelicPanel({
                     {wanderer.holding.map((relicKey) => {
                         const entry = relicCatalog[relicKey];
                         const equipSlots = entry
-                            ? (RELIC_SLOT_TO_EQUIP_SLOTS[entry.slot] ?? [])
+                            ? equipSlotsForRelic(entry.slot, wanderer.equipped)
                             : [];
 
                         return (
