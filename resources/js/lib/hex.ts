@@ -76,8 +76,8 @@ export function placeableCells(occupied: Record<string, unknown>): Cell[] {
 
 // --- Pixel geometry for rectangular cards in the offset-column layout ---
 
-export const CARD_WIDTH = 132;
-export const CARD_HEIGHT = 176;
+export const CARD_WIDTH = 160;
+export const CARD_HEIGHT = 216;
 const GAP = 16;
 const HORIZ_SPACING = CARD_WIDTH + GAP;
 const VERT_SPACING = CARD_HEIGHT + GAP;
