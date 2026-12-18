@@ -213,7 +213,7 @@ export function HexBoard({
                                                 : ''
                                         }`}
                                     >
-                                        <div className="flex items-baseline gap-1">
+                                        <div className="flex items-baseline gap-1 pr-5">
                                             <span className="text-lg">
                                                 {location?.produces_emoji}
                                             </span>
@@ -224,7 +224,7 @@ export function HexBoard({
                                         </div>
 
                                         {location?.back_text && (
-                                            <span className="line-clamp-3 text-[9px] leading-tight text-muted-foreground">
+                                            <span className="text-[9px] leading-tight whitespace-pre-line text-muted-foreground">
                                                 {location.back_text}
                                             </span>
                                         )}
