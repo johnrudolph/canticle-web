@@ -423,7 +423,7 @@ test('Miraculous heals a Wanderer to 3 the moment they become exhausted', functi
     expect($state->wanderers['wanderer_a']['hp'])->toBe(3);
 });
 
-test('Productive raises the Infrastructure cap to 3, same as Builder\'s gloves', function () {
+test('Productive lets the Emperor place 3 Infrastructure in their own phase', function () {
     $state = startedGame();
     $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['productive']])]);
 
@@ -682,8 +682,8 @@ test('Parallel skips the next-to-resolve Golem card once per round, drawing a re
 
 test('Earthquake disables Road\'s free second move', function () {
     $state = startedGame();
-    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'place_infrastructure', 'infrastructure_type' => 'road', 'cell' => [1, 0]]);
-    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'place_infrastructure', 'infrastructure_type' => 'road', 'cell' => [0, 1]]);
+    $state = withInfrastructure($state, 'road', [1, 0]);
+    $state = withInfrastructure($state, 'road', [0, 1]);
     $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['earthquake']])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
@@ -705,7 +705,7 @@ test('Earthquake disables Walls blocking the Golem\'s pathing', function () {
         [$state] = GameEngine::apply($state, $role, ['type' => 'choose_starting_cell', 'cell' => [0, 0]]);
     }
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'choose_golem_cell', 'cell' => [2, 0]]);
-    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'place_infrastructure', 'infrastructure_type' => 'walls', 'cell' => [1, 0]]);
+    $state = withInfrastructure($state, 'walls', [1, 0]);
     $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['earthquake']])]);
 
     expect($state->wallKeys())->toBe([]);

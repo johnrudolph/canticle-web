@@ -8,6 +8,7 @@ import { EpiphanyDialog } from '@/components/game/epiphany-dialog';
 import { EventRelicDialog } from '@/components/game/event-relic-dialog';
 import { BASE_EQUIP_SLOTS } from '@/components/game/equip-slots';
 import { GolemPanel } from '@/components/game/golem-panel';
+import { InfrastructurePicker } from '@/components/game/infrastructure-picker';
 import { GolemTurnSpotlightDialog } from '@/components/game/golem-turn-spotlight-dialog';
 import { HexBoard } from '@/components/game/hex-board';
 import { InsightFromTheFutureDialog } from '@/components/game/insight-from-the-future-dialog';
@@ -50,10 +51,7 @@ import {
 } from '@/lib/hex';
 import type { Cell, Direction } from '@/lib/hex';
 import { postJson } from '@/lib/http';
-import {
-    INFRASTRUCTURE_DESCRIPTIONS,
-    INFRASTRUCTURE_LABELS,
-} from '@/lib/infrastructure';
+import { END_OF_TURN_INFRASTRUCTURE_RULE } from '@/lib/infrastructure';
 import { home } from '@/routes';
 import games from '@/routes/games';
 import roles from '@/routes/games/roles';
@@ -465,7 +463,9 @@ export default function GameShow({ game }: { game: GameSummary }) {
         // move triggers one) can play the Golem's phase back step by step
         // instead of jumping straight to the end result.
         const preMoveSnapshot: GolemTurnSnapshot | null =
-            move.type === 'end_wanderer_turn' && state
+            (move.type === 'end_wanderer_turn' ||
+                move.type === 'end_infrastructure_step') &&
+            state
                 ? {
                       golemCell: state.golem.cell,
                       wandererHp: Object.fromEntries(
@@ -1628,17 +1628,24 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 cell,
             }).then((response) => {
                 // You only ever play exactly 1 Location per turn, so a
-                // successful play always means this step is done —
-                // unlike Infrastructure (0-2, so it stays manual) or
-                // Discard (a deliberate final choice).
-                if (response) setEmperorStep('infrastructure');
+                // successful play always means this step is done. Read
+                // the cap from the response: playing a Location can
+                // itself change whether Builder's gloves applies.
+                if (response) {
+                    setEmperorStep(
+                        response.state?.infrastructure_cap_this_turn
+                            ? 'infrastructure'
+                            : 'discard',
+                    );
+                }
             });
         };
     } else if (
-        state.phase === 'emperor' &&
+        (state.phase === 'emperor' || state.phase === 'infrastructure') &&
         myRoles.includes('emperor') &&
         selectedInfrastructureType &&
-        state.infrastructure_placed_this_turn < 2
+        state.infrastructure_placed_this_turn <
+            state.infrastructure_cap_this_turn
     ) {
         highlightedCells = new Set(
             Object.entries(state.board)
@@ -1656,19 +1663,20 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 )
                 .map(([key]) => key),
         );
-        const placedBefore = state.infrastructure_placed_this_turn;
+        const isLastPlacement =
+            state.infrastructure_placed_this_turn + 1 >=
+            state.infrastructure_cap_this_turn;
         onCellClick = (cell) => {
             void submitMove('emperor', {
                 type: 'place_infrastructure',
                 infrastructure_type: selectedInfrastructureType,
                 cell,
             }).then((response) => {
-                // A successful placement always increments by exactly 1
-                // — once that reaches the cap of 2, there's nothing left
-                // to do in this step either.
-                if (response && placedBefore + 1 >= 2) {
+                if (response && isLastPlacement) {
                     setSelectedInfrastructureType(null);
-                    setEmperorStep('discard');
+                    if (response.state?.phase === 'emperor') {
+                        setEmperorStep('discard');
+                    }
                 }
             });
         };
@@ -1738,6 +1746,32 @@ export default function GameShow({ game }: { game: GameSummary }) {
         highlightedCells = boardPick.eligible;
         onCellClick = boardPick.onPick;
     }
+
+    const emperorPhaseHasInfrastructure =
+        state.phase === 'emperor' &&
+        (state.infrastructure_cap_this_turn > 0 ||
+            state.infrastructure_placed_this_turn > 0);
+
+    const lastPlacement = state.infrastructure_placed_this_turn_log.at(-1);
+
+    // Shared by the Emperor's own phase (Builder's gloves/Productive) and
+    // the placement after each Wanderer's turn.
+    const infrastructurePicker = (
+        <InfrastructurePicker
+            pool={state.infrastructure_pool}
+            placed={state.infrastructure_placed_this_turn}
+            cap={state.infrastructure_cap_this_turn}
+            selected={selectedInfrastructureType}
+            onSelect={setSelectedInfrastructureType}
+            lastPlaced={lastPlacement?.type ?? null}
+            onUndo={() =>
+                submitMove('emperor', {
+                    type: 'undo_infrastructure_placement',
+                })
+            }
+            processing={processing}
+        />
+    );
 
     const showRevelatoryBanner =
         !boardPick &&
@@ -1887,16 +1921,21 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                             1. Play
                                         </span>
                                         <span>→</span>
-                                        <span
-                                            className={
-                                                emperorStep === 'infrastructure'
-                                                    ? 'font-semibold text-foreground'
-                                                    : ''
-                                            }
-                                        >
-                                            2. Infrastructure
-                                        </span>
-                                        <span>→</span>
+                                        {emperorPhaseHasInfrastructure && (
+                                            <>
+                                                <span
+                                                    className={
+                                                        emperorStep ===
+                                                        'infrastructure'
+                                                            ? 'font-semibold text-foreground'
+                                                            : ''
+                                                    }
+                                                >
+                                                    2. Infrastructure
+                                                </span>
+                                                <span>→</span>
+                                            </>
+                                        )}
                                         <span
                                             className={
                                                 emperorStep === 'discard'
@@ -1904,7 +1943,10 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                     : ''
                                             }
                                         >
-                                            3. Discard
+                                            {emperorPhaseHasInfrastructure
+                                                ? 3
+                                                : 2}
+                                            . Discard
                                         </span>
                                     </div>
                                 </div>
@@ -1992,11 +2034,15 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                             onClick={() => {
                                                 setSelectedLocationKey(null);
                                                 setEmperorStep(
-                                                    'infrastructure',
+                                                    emperorPhaseHasInfrastructure
+                                                        ? 'infrastructure'
+                                                        : 'discard',
                                                 );
                                             }}
                                         >
-                                            Next: Place Infrastructure →
+                                            {emperorPhaseHasInfrastructure
+                                                ? 'Next: Place Infrastructure →'
+                                                : 'Next: Discard →'}
                                         </Button>
                                     </>
                                 )}
@@ -2004,108 +2050,17 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                 {emperorStep === 'infrastructure' && (
                                     <>
                                         <p className="mb-2 text-xs text-muted-foreground">
-                                            Play 2 Infrastructure tokens if you
-                                            have any in your pool.
+                                            {state.golem.glyphs.includes(
+                                                'productive',
+                                            )
+                                                ? game.glyph_catalog[
+                                                      'productive'
+                                                  ]?.description
+                                                : game.relic_catalog[
+                                                      'builders-gloves'
+                                                  ]?.effect}
                                         </p>
-                                        <p className="mb-1 text-sm font-medium">
-                                            Infrastructure (
-                                            {
-                                                state.infrastructure_placed_this_turn
-                                            }
-                                            /
-                                            {state.infrastructure_cap_this_turn}{' '}
-                                            placed this turn)
-                                        </p>
-                                        <div className="flex flex-col gap-1">
-                                            {(
-                                                Object.keys(
-                                                    INFRASTRUCTURE_LABELS,
-                                                ) as InfrastructureType[]
-                                            ).map((type) => (
-                                                <Tooltip key={type}>
-                                                    <TooltipTrigger asChild>
-                                                        <button
-                                                            type="button"
-                                                            disabled={
-                                                                state
-                                                                    .infrastructure_pool[
-                                                                    type
-                                                                ] <= 0 ||
-                                                                state.infrastructure_placed_this_turn >=
-                                                                    state.infrastructure_cap_this_turn
-                                                            }
-                                                            onClick={() =>
-                                                                setSelectedInfrastructureType(
-                                                                    selectedInfrastructureType ===
-                                                                        type
-                                                                        ? null
-                                                                        : type,
-                                                                )
-                                                            }
-                                                            className={`flex items-center justify-between rounded-md border p-2 text-left text-xs disabled:opacity-40 ${
-                                                                selectedInfrastructureType ===
-                                                                type
-                                                                    ? 'border-primary bg-primary/10'
-                                                                    : ''
-                                                            }`}
-                                                        >
-                                                            <span>
-                                                                {
-                                                                    INFRASTRUCTURE_LABELS[
-                                                                        type
-                                                                    ]
-                                                                }
-                                                            </span>
-                                                            <span className="text-muted-foreground">
-                                                                {
-                                                                    state
-                                                                        .infrastructure_pool[
-                                                                        type
-                                                                    ]
-                                                                }{' '}
-                                                                left
-                                                            </span>
-                                                        </button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        {
-                                                            INFRASTRUCTURE_DESCRIPTIONS[
-                                                                type
-                                                            ]
-                                                        }
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            ))}
-                                        </div>
-
-                                        {state
-                                            .infrastructure_placed_this_turn_log
-                                            .length > 0 && (
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="mt-2 w-full"
-                                                disabled={processing}
-                                                onClick={() =>
-                                                    submitMove('emperor', {
-                                                        type: 'undo_infrastructure_placement',
-                                                    })
-                                                }
-                                            >
-                                                ↩️ Undo last placement (
-                                                {
-                                                    INFRASTRUCTURE_LABELS[
-                                                        state
-                                                            .infrastructure_placed_this_turn_log[
-                                                            state
-                                                                .infrastructure_placed_this_turn_log
-                                                                .length - 1
-                                                        ].type
-                                                    ]
-                                                }
-                                                )
-                                            </Button>
-                                        )}
+                                        {infrastructurePicker}
 
                                         <div className="mt-3 flex gap-2">
                                             <Button
@@ -2234,7 +2189,9 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                                 size="sm"
                                                 onClick={() =>
                                                     setEmperorStep(
-                                                        'infrastructure',
+                                                        emperorPhaseHasInfrastructure
+                                                            ? 'infrastructure'
+                                                            : 'location',
                                                     )
                                                 }
                                             >
@@ -2292,6 +2249,41 @@ export default function GameShow({ game }: { game: GameSummary }) {
                                 {state.location_hand_count} cards in hand)
                             </div>
                         )}
+
+                    {state.phase === 'infrastructure' &&
+                        (myRoles.includes('emperor') ? (
+                            <div className="rounded-md border border-primary bg-card p-2 ring-1 ring-primary">
+                                <p className="mb-2 text-sm font-medium">
+                                    👑 Emperor: place Infrastructure
+                                </p>
+                                <p className="mb-2 text-xs text-muted-foreground">
+                                    {END_OF_TURN_INFRASTRUCTURE_RULE}
+                                </p>
+                                {infrastructurePicker}
+                                <Button
+                                    className="mt-3 w-full"
+                                    size="sm"
+                                    disabled={
+                                        processing ||
+                                        state.infrastructure_placed_this_turn ===
+                                            0
+                                    }
+                                    onClick={() => {
+                                        setSelectedInfrastructureType(null);
+                                        void submitMove('emperor', {
+                                            type: 'end_infrastructure_step',
+                                        });
+                                    }}
+                                >
+                                    Done
+                                </Button>
+                            </div>
+                        ) : (
+                            <div className="rounded-md border bg-card px-3 py-2 text-sm text-muted-foreground">
+                                Waiting for the Emperor to place
+                                Infrastructure...
+                            </div>
+                        ))}
 
                     {state.phase === 'wanderer' &&
                         state.active_wanderer_role && (

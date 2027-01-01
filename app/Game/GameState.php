@@ -111,7 +111,7 @@ final readonly class GameState
     public function __construct(
         public int $wandererCount,
         public int $round,
-        public string $phase, // setup|emperor|wanderer|finished
+        public string $phase, // setup|emperor|wanderer|infrastructure|finished ('infrastructure': the Emperor places 1 token after a Wanderer's turn; activeWandererIndex still points at that Wanderer)
         public array $board,
         public array $locationDeck,
         public array $locationHand,
@@ -130,7 +130,7 @@ final readonly class GameState
         public array $glyphDiscardPile = [],
         public bool $golemSkipped = false, // Poof: "Skip the Golem phase for the rest of the game."
         public array $trashedRelics = [], // every Relic ever trashed (not dropped) — Re-creation draws from this
-        public array $infrastructurePlacedThisTurnLog = [], // undo_infrastructure_placement pops from the end of this; cleared whenever infrastructurePlacedThisTurn itself resets (new round)
+        public array $infrastructurePlacedThisTurnLog = [], // undo_infrastructure_placement pops from the end of this; cleared whenever infrastructurePlacedThisTurn itself resets (new round, and around each end-of-turn placement)
         public ?array $locationJustBuiltCell = null, // Perplexing Glyph — the cell of whichever Location the Emperor most recently played; overwritten every time a new one is played, never otherwise cleared (a Wanderer may use it at their leisure, not strictly "immediately")
         public bool $parallelUsedThisRound = false, // Parallel Glyph — "once per round," shared across all Wanderers (not per-Wanderer); cleared at the start of each new round
         public ?string $pendingInvigoration = null, // Invigoration's "you may lose 7 Health..." choice can't be supplied in the same move that triggered the search (the Wanderer doesn't know they found it yet) — this holds who must decide via a separate resolve_invigoration move before anything else happens

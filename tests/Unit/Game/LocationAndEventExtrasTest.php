@@ -261,8 +261,8 @@ test('House of Cryptids tucks a Golem card when the Wanderer phase ends with eve
 
     // Only ending the *last* Wanderer's turn triggers the Wanderer
     // phase actually ending.
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
-    [$state, $events] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
+    [$state, $events] = endWandererTurn($state, 'wanderer_b');
 
     expect($state->board['0,0']['tucked'])->toHaveCount(1)
         ->and(count($state->golem['draw_pile']))->toBe($drawCountBefore - 1)
@@ -276,8 +276,8 @@ test('House of Cryptids returns its 4 tucked cards to the Golem discard pile on 
     $state = $state->with(['board' => $board, 'golemSkipped' => true]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
-    [$state, $events] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
+    [$state, $events] = endWandererTurn($state, 'wanderer_b');
 
     expect($state->board['0,0']['tucked'])->toBe([])
         ->and($state->golem['discard_pile'])->toContain('storm', 'spew', 'scar')
@@ -292,8 +292,8 @@ test('House of Cryptids tucks a Golem card even if only one Wanderer is on the G
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['cell' => [2, 0]])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
-    [$state, $events] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
+    [$state, $events] = endWandererTurn($state, 'wanderer_b');
 
     expect($state->board['0,0']['tucked'])->toHaveCount(1)
         ->and(collect($events)->pluck('type'))->toContain('golem_card_tucked');
@@ -308,8 +308,8 @@ test('House of Cryptids does nothing if no Wanderer is on the Golem\'s space', f
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['cell' => [2, 0]])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
-    [$state] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
+    [$state] = endWandererTurn($state, 'wanderer_b');
 
     expect($state->board['0,0']['tucked'])->toBe([]);
 });
@@ -338,8 +338,8 @@ test('The game ends immediately if every Wanderer is in Exile at the end of a ro
     $state = $state->with(['board' => $board, 'golemSkipped' => true, 'round' => 3]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
-    [$state, $events] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
+    [$state, $events] = endWandererTurn($state, 'wanderer_b');
 
     expect($state->phase)->toBe('finished')
         ->and(collect($events)->pluck('type'))->toContain('game_finished');
@@ -353,8 +353,8 @@ test('Exile does not end the game early if any Wanderer is elsewhere', function 
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['cell' => [2, 0]])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
-    [$state] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
+    [$state] = endWandererTurn($state, 'wanderer_b');
 
     expect($state->phase)->toBe('emperor')
         ->and($state->round)->toBe(4);

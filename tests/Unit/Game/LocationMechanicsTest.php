@@ -18,7 +18,7 @@ test('Medicinal herb garden heals 5 when a Wanderer ends their turn there', func
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['hp' => 5])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
-    [$state, $events] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
+    [$state, $events] = endWandererTurn($state, 'wanderer_a');
 
     expect($state->wanderers['wanderer_a']['hp'])->toBe(10)
         ->and(collect($events)->pluck('type'))->toContain('wanderer_healed');
@@ -32,7 +32,7 @@ test('Medicinal herb garden does not heal a Wanderer who ends their turn elsewhe
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['hp' => 5])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
 
     expect($state->wanderers['wanderer_a']['hp'])->toBe(5);
 });

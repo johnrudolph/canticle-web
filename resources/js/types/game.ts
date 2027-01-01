@@ -71,7 +71,7 @@ export interface GolemState {
 export interface GameStateDto {
     wanderer_count: number;
     round: number;
-    phase: 'setup' | 'emperor' | 'wanderer' | 'finished';
+    phase: 'setup' | 'emperor' | 'wanderer' | 'infrastructure' | 'finished';
     board: Record<string, BoardCell>;
     location_deck_count: number;
     location_hand: string[];

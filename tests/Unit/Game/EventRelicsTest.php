@@ -68,8 +68,8 @@ test('Incarceration blocks movement for the rest of the turn, then clears on the
     // End both Wanderers' turns (which ends the round and resolves the
     // Golem phase), then the new round's Emperor phase, to cycle back
     // to wanderer_a's next turn.
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
-    [$state] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
+    [$state] = endWandererTurn($state, 'wanderer_b');
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
     [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'move_wanderer', 'direction' => 'NE']);

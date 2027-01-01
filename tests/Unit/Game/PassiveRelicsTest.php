@@ -132,7 +132,7 @@ test('Union Garb grants +1 action if the turn starts on a shared space', functio
     expect($state->wanderers['wanderer_a']['actions_remaining'])->toBe(4); // 3 + 1
 });
 
-test('Builder\'s gloves raises the Infrastructure cap to 3 while a holder is on a ⚙️ space', function () {
+test('Builder\'s gloves lets the Emperor place 1 Infrastructure in their own phase while a holder is on a ⚙️ space', function () {
     // No printed Location currently produces Engineering (Builder's
     // site, the one that did, was deleted on prod). LocationCatalog
     // caches its DB read for the whole test process (see its own
@@ -172,13 +172,12 @@ test('Builder\'s gloves raises the Infrastructure cap to 3 while a holder is on 
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped])]);
 
     try {
-        foreach (['monolith_shard', 'road', 'fruit_tree'] as $type) {
-            [$state] = GameEngine::apply($state, 'emperor', [
-                'type' => 'place_infrastructure', 'infrastructure_type' => $type, 'cell' => [0, 1],
-            ]);
-        }
+        [$state] = GameEngine::apply($state, 'emperor', [
+            'type' => 'place_infrastructure', 'infrastructure_type' => 'road', 'cell' => [0, 1],
+        ]);
 
-        expect($state->infrastructurePlacedThisTurn)->toBe(3);
+        expect($state->infrastructurePlacedThisTurn)->toBe(1)
+            ->and(GameEngine::infrastructureCapThisTurn($state))->toBe(1);
     } finally {
         $cacheProperty->setValue(null, $originalCache);
     }
@@ -1291,7 +1290,7 @@ test('Aura eruption heals all Wanderers 15 (including exhausted ones), clears Bu
     $equipped = [...$state->wanderers['wanderer_b']['equipped'], 'hand_left' => 'aura-eruption'];
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['hp' => 10, 'equipped' => $equipped])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
-    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
+    [$state] = endWandererTurn($state, 'wanderer_a');
     $prophecyBefore = $state->prophecy;
 
     [$state, $events] = GameEngine::apply($state, 'wanderer_b', ['type' => 'use_relic', 'relic_key' => 'aura-eruption']);
