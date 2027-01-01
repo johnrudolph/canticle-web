@@ -22,3 +22,7 @@ export const INFRASTRUCTURE_DESCRIPTIONS: Record<InfrastructureType, string> = {
     fruit_tree:
         'When Wanderers start their turn on this space, they gain 1 action that they must use on this turn.',
 };
+
+/** Verbatim from rules/rules.md (End of Turn) — same rule as above. */
+export const END_OF_TURN_INFRASTRUCTURE_RULE =
+    'Finally, the Emperor will play 1 Infrastructure Token from their Infrastructure Pool onto any valid space, if they have one.';

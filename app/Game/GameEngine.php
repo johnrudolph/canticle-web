@@ -14,8 +14,9 @@ use App\Game\Catalog\RelicCatalog;
  *
  * Phase A-D scope: setup (choose starting cells for Wanderers and the
  * Golem), Emperor phase (play a Location — dealing its Relics automatically
- * — place up to 2 Infrastructure, discard, redraw), Wanderer phase (move,
- * search, equip/drop/pickup Relics), and a Golem phase that actually
+ * — discard, redraw), Wanderer phase (move, search, equip/drop/pickup
+ * Relics, with the Emperor placing 1 Infrastructure after each
+ * Wanderer's turn), and a Golem phase that actually
  * resolves cards — see resolveGolemCard() for exactly which of the 29
  * cards have real behavior vs. are logged-but-not-executed. Relic
  * *effects* are never executed, only dealing/searching/equipping them.
@@ -28,7 +29,7 @@ final class GameEngine
 
     private const GOLEM_MAX_GLYPHS = 3;
 
-    // rules.md's Emperor phase step 5 — also the starting hand size
+    // rules.md's Emperor phase step 4 — also the starting hand size
     // (GameSetup), so the hand is always exactly 5 between turns.
     private const EMPEROR_HAND_SIZE = 5;
 
@@ -71,6 +72,7 @@ final class GameEngine
             'play_location' => self::playLocation($state, $actorRole, $move),
             'place_infrastructure' => self::placeInfrastructure($state, $actorRole, $move),
             'undo_infrastructure_placement' => self::undoInfrastructurePlacement($state, $actorRole),
+            'end_infrastructure_step' => self::endInfrastructureStep($state, $actorRole),
             'end_emperor_phase' => self::endEmperorPhase($state, $actorRole, $move),
             'move_wanderer' => self::moveWanderer($state, $actorRole, $move),
             'search_location' => self::searchLocation($state, $actorRole, $move),
@@ -517,7 +519,10 @@ final class GameEngine
     }
 
     /**
-     * Step 3 of the Emperor phase: up to 2 per turn, from the pool.
+     * The Emperor places 1 token from the pool after each Wanderer's
+     * turn (the 'infrastructure' phase). Builder's gloves and Productive
+     * are worded around the Emperor's own phase, so they still allow
+     * placements there — see infrastructureCapThisTurn().
      * Monolith Shard allows only 1 per space; Walls cannot go on the
      * Golem's own space. The "cannot trap the Golem" rule isn't enforced
      * — a cooperative Emperor has no reason to actually do that, and
@@ -529,7 +534,7 @@ final class GameEngine
      */
     private static function placeInfrastructure(GameState $state, string $actorRole, array $move): array
     {
-        self::requireRole($state, $actorRole, RoleKeys::EMPEROR, 'emperor');
+        self::requireInfrastructureTurn($state, $actorRole);
 
         $type = (string) ($move['infrastructure_type'] ?? '');
         $cell = self::requireCell($move, 'cell');
@@ -547,12 +552,8 @@ final class GameEngine
             throw new InvalidMoveException('None of that Infrastructure left in the pool.');
         }
 
-        if ($type === 'monolith_shard' && in_array('monolith_shard', $state->board[$cellKey]['infrastructure'], true)) {
-            throw new InvalidMoveException('Only 1 Monolith Shard per space.');
-        }
-
-        if ($type === 'walls' && $state->golem['cell'] !== null && Board::key($state->golem['cell']) === $cellKey) {
-            throw new InvalidMoveException('Cannot wall the Golem\'s own space.');
+        if (($reason = self::infrastructureBlockedReason($state, $type, $cellKey)) !== null) {
+            throw new InvalidMoveException($reason);
         }
 
         $board = $state->board;
@@ -573,19 +574,38 @@ final class GameEngine
         ]];
     }
 
+    private static function requireInfrastructureTurn(GameState $state, string $actorRole): void
+    {
+        self::requireRole($state, $actorRole, RoleKeys::EMPEROR, $state->phase === 'infrastructure' ? 'infrastructure' : 'emperor');
+    }
+
+    private static function infrastructureBlockedReason(GameState $state, string $type, string $cellKey): ?string
+    {
+        if ($type === 'monolith_shard' && in_array('monolith_shard', $state->board[$cellKey]['infrastructure'], true)) {
+            return 'Only 1 Monolith Shard per space.';
+        }
+
+        if ($type === 'walls' && $state->golem['cell'] !== null && Board::key($state->golem['cell']) === $cellKey) {
+            return 'Cannot wall the Golem\'s own space.';
+        }
+
+        return null;
+    }
+
     /**
      * Undoes the Emperor's own most recent Infrastructure placement
      * this turn — "I meant to put that Road somewhere else." Only ever
      * pops from infrastructurePlacedThisTurnLog, which is cleared
      * whenever infrastructurePlacedThisTurn itself resets (a new
-     * round's Emperor phase) — so this can never reach back into an
+     * round's Emperor phase, and either side of every end-of-turn
+     * placement) — so this can never reach back into an
      * earlier turn's placements, only the current one's.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
     private static function undoInfrastructurePlacement(GameState $state, string $actorRole): array
     {
-        self::requireRole($state, $actorRole, RoleKeys::EMPEROR, 'emperor');
+        self::requireInfrastructureTurn($state, $actorRole);
 
         $log = $state->infrastructurePlacedThisTurnLog;
 
@@ -622,16 +642,22 @@ final class GameEngine
     }
 
     /**
+     * 1 after each Wanderer's turn. The Emperor's own phase has no
+     * placement of its own any more, only what two cards printed for it
+     * still grant:
+     *
      * Builder's gloves: "If you are on a space that produces ⚙️ during
      * the Emperor's phase, the Emperor may play +1 infrastructure
-     * token." Any Wanderer equipping it on such a space raises the
-     * normal 2-per-turn cap to 3.
+     * token."
      */
     public static function infrastructureCapThisTurn(GameState $state): int
     {
+        if ($state->phase === 'infrastructure') {
+            return 1;
+        }
+
         // Productive Glyph: "The Emperor plays 3 Infrastructure during
-        // their phase." Same resulting cap as Builder's gloves — not
-        // stacked to 4, since neither card's text says "+1."
+        // their phase." Not stacked with Builder's gloves.
         if (in_array('productive', $state->golem['glyphs'], true)) {
             return 3;
         }
@@ -644,11 +670,11 @@ final class GameEngine
             $location = LocationCatalog::find($state->board[Board::key($cell)]['location_key']);
 
             if ($location !== null && $location->producesEmoji === '⚙️') {
-                return 3;
+                return 1;
             }
         }
 
-        return 2;
+        return 0;
     }
 
     /**
@@ -4897,11 +4923,10 @@ final class GameEngine
     }
 
     /**
-     * Covers Emperor-phase steps 4 (discard) and 5 (draw back to 5) in one
+     * Covers Emperor-phase steps 3 (discard) and 4 (draw back to 5) in one
      * action, then hands off to the Wanderer phase. Relic dealing (step 2)
      * happens automatically in playLocation() rather than as a separate
-     * step here; Infrastructure (step 3) is its own place_infrastructure
-     * move, not gated by ending the phase.
+     * step here.
      *
      * @param  array<string, mixed>  $move
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
@@ -4925,7 +4950,7 @@ final class GameEngine
         $drawn = array_splice($deck, 0, max(0, $needed));
         $hand = [...$hand, ...$drawn];
 
-        // rules.md (Emperor phase, step 5): "If you ever have a hand of
+        // rules.md (Emperor phase, step 4): "If you ever have a hand of
         // 5 cards that you are not able to play, you may discard
         // additional cards and draw replacements for them. Continue
         // doing this until you have at least 1 card you are allowed to
@@ -5355,6 +5380,81 @@ final class GameEngine
             $state = $state->with(['wanderers' => $state->wanderersWith($actorRole, ['hp' => $hp])]);
             $events[] = ['type' => 'wanderer_healed', 'role_key' => $actorRole, 'payload' => ['hp' => $hp]];
         }
+
+        [$state, $moreEvents] = self::beginEndOfTurnInfrastructure($state);
+
+        return [$state, [...$events, ...$moreEvents]];
+    }
+
+    /**
+     * rules.md's End of Turn: "Finally, the Emperor will play 1
+     * Infrastructure Token from their Infrastructure Pool onto any valid
+     * space, if they have one." Hands over to the Emperor in the
+     * 'infrastructure' phase — activeWandererIndex stays on the Wanderer
+     * whose turn just ended, so finishWandererTurn() knows who is next.
+     * With nothing the Emperor could legally place, the step is skipped.
+     *
+     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
+     */
+    private static function beginEndOfTurnInfrastructure(GameState $state): array
+    {
+        $state = $state->with(['infrastructurePlacedThisTurn' => 0, 'infrastructurePlacedThisTurnLog' => []]);
+
+        if (! self::canPlaceAnyInfrastructure($state)) {
+            return self::finishWandererTurn($state);
+        }
+
+        return [$state->with(['phase' => 'infrastructure']), []];
+    }
+
+    /**
+     * The Emperor confirms their end-of-turn placement. A separate move
+     * from place_infrastructure so a misplaced token can still be undone
+     * before the next turn (or the Golem phase) begins.
+     *
+     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
+     */
+    private static function endInfrastructureStep(GameState $state, string $actorRole): array
+    {
+        self::requireRole($state, $actorRole, RoleKeys::EMPEROR, 'infrastructure');
+
+        if ($state->infrastructurePlacedThisTurn === 0 && self::canPlaceAnyInfrastructure($state)) {
+            throw new InvalidMoveException('Place an Infrastructure token first.');
+        }
+
+        return self::finishWandererTurn($state->with([
+            'infrastructurePlacedThisTurn' => 0,
+            'infrastructurePlacedThisTurnLog' => [],
+        ]));
+    }
+
+    private static function canPlaceAnyInfrastructure(GameState $state): bool
+    {
+        foreach ($state->infrastructurePool as $type => $left) {
+            if ($left <= 0) {
+                continue;
+            }
+
+            foreach (array_keys($state->board) as $cellKey) {
+                if (self::infrastructureBlockedReason($state, $type, $cellKey) === null) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Starts the next Wanderer's turn, or — after the last one — ends
+     * the Wanderer phase and resolves the Golem phase.
+     *
+     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
+     */
+    private static function finishWandererTurn(GameState $state): array
+    {
+        $events = [];
+        $state = $state->with(['phase' => 'wanderer']);
 
         $nextIndex = $state->activeWandererIndex + 1;
 

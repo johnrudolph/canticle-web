@@ -7,7 +7,17 @@ they're resolved and fold the resolution into my own understanding instead
 
 ## Open
 
-(none currently)
+- Infrastructure tokens section still says "Each turn you play 2 tokens on
+  the mat," but End of Turn now has the Emperor play 1 after each Wanderer's
+  turn. Engine follows End of Turn.
+- End of Turn has the Golem play 1-2 cards after each Wanderer's turn, while
+  the Golem phase section, the Gameplay intro and both Golem-player rules
+  still describe one Golem phase per round. Not implemented until it's clear
+  whether the new cards replace that phase.
+- Builder's gloves ("during the Emperor's phase, the Emperor may play +1") and
+  Productive ("plays 3 Infrastructure during their phase") are worded around a
+  step the Emperor's phase no longer has. Engine reads them literally: 1 and 3
+  placements in that phase, on top of the end-of-turn ones.
 
 ## Resolved (for my own reference, not standing asks)
 

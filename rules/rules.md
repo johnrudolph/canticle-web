@@ -97,9 +97,8 @@ In a 5 player game, one player plays as the Golem. On the Golem phase, they pick
 
 1. Play 1 Location from your hand. If it has “Must be built adjacent to,” it must be adjacent to Locations that produce those symbols. Read the Location aloud to the Wanderers.
 2. If the Location has Relics, draw Relics from the matching Relic deck. If you come across Relics with backs that specify a Location, skip them unless you have drawn that Location. If the Location has the ⭐ symbol, there are specific relics from that deck you must include. Search the Relic deck as necessary to find the Relics with this Locations name on it.
-3. Play 2 Infrastructure tokens if you have any in your pool (see infrastructure rules below).
-4. Discard as many cards from your hand as you want.
-5. Draw back up to 5. If your draw pile is empty, shuffle your discard pile. If you ever have a hand of 5 cards that you are not able to play, you may discard additional cards and draw replacemenets for them. Continue doing this until you have at least 1 card you are allowed to play.
+3. Discard as many cards from your hand as you want.
+4. Draw back up to 5. If your draw pile is empty, shuffle your discard pile. If you ever have a hand of 5 cards that you are not able to play, you may discard additional cards and draw replacemenets for them. Continue doing this until you have at least 1 card you are allowed to play.
 
 designer notes on being the emperor
 
@@ -141,6 +140,12 @@ Relic rules:
 - Dropping a relic leaves it face-up on your current space.
 
 Using your basic 🦶 action, you move 1 space to any adjacent Location (Wanderers must always be on a Location). But many 🦵 Relics allow you to travel extra spaces when you move. If you move multiple spaces, you cannot stop midway to perform actions.
+
+### End of Turn
+
+At the end of your turn, the Golem will play a card. If you are in Round 5-8, the Golem will play 2 cards.
+
+Finally, the Emperor will play 1 Infrastructure Token from their Infrastructure Pool onto any valid space, if they have one.
 
 **Other Symbols**
 
