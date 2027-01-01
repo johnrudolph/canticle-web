@@ -132,8 +132,8 @@ function resolveAnyPendingGolemCardChoice(GameState $state): GameState
 
 /**
  * Ends a Wanderer's turn and plays out the Emperor's end-of-turn
- * placement (a Road on the first space, which no test relying on this
- * helper cares about), so the game moves on to the next Wanderer or the
+ * placement (normally a Road on the first space, which no test relying on
+ * this helper cares about), so the game moves on to the next Wanderer or the
  * Golem phase. Returns both moves' events.
  *
  * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
@@ -143,8 +143,13 @@ function endWandererTurn(GameState $state, string $role): array
     [$state, $events] = GameEngine::apply($state, $role, ['type' => 'end_wanderer_turn']);
 
     if ($state->phase === 'infrastructure') {
-        $cell = array_map(intval(...), explode(',', (string) array_key_first($state->board)));
-        [$state] = GameEngine::apply($state, 'emperor', ['type' => 'place_infrastructure', 'infrastructure_type' => 'road', 'cell' => $cell]);
+        // A whole game needs more tokens than there are Roads.
+        $type = collect(['road', 'fruit_tree', 'monolith_shard'])->first(fn (string $type) => $state->infrastructurePool[$type] > 0);
+        $cellKey = collect($state->board)->keys()->first(
+            fn (string $key) => ! in_array('monolith_shard', $state->board[$key]['infrastructure'], true) || $type !== 'monolith_shard',
+        );
+        $cell = array_map(intval(...), explode(',', (string) $cellKey));
+        [$state] = GameEngine::apply($state, 'emperor', ['type' => 'place_infrastructure', 'infrastructure_type' => $type, 'cell' => $cell]);
         [$state, $moreEvents] = GameEngine::apply($state, 'emperor', ['type' => 'end_infrastructure_step']);
         $events = [...$events, ...$moreEvents];
     }
