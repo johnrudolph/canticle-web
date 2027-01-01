@@ -17,14 +17,14 @@ export function GolemDetailDialog({
     golem,
     golemCardCatalog,
     glyphCatalog,
-    golemCardsThisRound,
+    golemCardsPerTurn,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     golem: GolemState;
     golemCardCatalog: Record<string, GolemCardCatalogEntry>;
     glyphCatalog: Record<string, GlyphCatalogEntry>;
-    golemCardsThisRound: number;
+    golemCardsPerTurn: number;
 }) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -32,8 +32,9 @@ export function GolemDetailDialog({
                 <DialogHeader>
                     <DialogTitle className="text-2xl">👺 The Golem</DialogTitle>
                     <DialogDescription>
-                        Plays {golemCardsThisRound} cards this round · Shame:{' '}
-                        {golem.shame}
+                        Plays {golemCardsPerTurn}{' '}
+                        {golemCardsPerTurn === 1 ? 'card' : 'cards'} after each
+                        turn · Shame: {golem.shame}
                     </DialogDescription>
                 </DialogHeader>
 

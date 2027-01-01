@@ -179,7 +179,10 @@ final readonly class GameState
     }
 
     /**
-     * Golem cards played this round — rules.md's Round track, reduced
+     * Golem cards played in the Golem phase at the end of each
+     * Wanderer's turn — rules.md: "Resolve the rightmost face-up Golem
+     * Card, and discard it. ... If you are in round 5-8, do this
+     * twice." Reduced
      * by whichever card-count Glyphs are active:
      *
      * - Penitent: "The Golem plays 1 fewer card per Shame it has"
@@ -193,14 +196,9 @@ final readonly class GameState
      * this object (glyph keys, shame, equipped/cell), so this stays a
      * pure derived getter rather than something GameEngine computes.
      */
-    public function golemCardsThisRound(): int
+    public function golemCardsPerTurn(): int
     {
-        $count = match (true) {
-            $this->round <= 2 => 3,
-            $this->round <= 4 => 4,
-            $this->round <= 6 => 5,
-            default => 6,
-        };
+        $count = $this->round >= 5 ? 2 : 1;
 
         $glyphs = $this->golem['glyphs'];
 
@@ -310,7 +308,7 @@ final readonly class GameState
             'wanderer_order' => $this->wandererOrder,
             'active_wanderer_role' => $this->activeWandererRole(),
             'actions_per_wanderer_turn' => $this->actionsPerWandererTurn(),
-            'golem_cards_this_round' => $this->golemCardsThisRound(),
+            'golem_cards_per_turn' => $this->golemCardsPerTurn(),
             'infrastructure_pool' => $this->infrastructurePool,
             'infrastructure_placed_this_turn' => $this->infrastructurePlacedThisTurn,
             'infrastructure_placed_this_turn_log' => $this->infrastructurePlacedThisTurnLog,

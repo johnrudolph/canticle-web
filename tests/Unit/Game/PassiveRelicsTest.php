@@ -1276,7 +1276,7 @@ test('Hands of transport is rejected when either space lacks a Monolith Shard', 
 });
 
 test('Aura eruption heals all Wanderers 15 (including exhausted ones), clears Burns/Shame, trashes, and grants Prophecy at 7+ Shards', function () {
-    $state = startedGame();
+    $state = startedGame()->with(['golemSkipped' => true]); // isolate from the Golem's own end-of-turn card
     $board = $state->board;
     $neighborKeys = array_map(Board::key(...), Board::occupiedNeighbors([1, 0], $board));
     // Divine aura eruption now also requires the caster's own space to

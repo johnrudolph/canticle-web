@@ -463,9 +463,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
         // move triggers one) can play the Golem's phase back step by step
         // instead of jumping straight to the end result.
         const preMoveSnapshot: GolemTurnSnapshot | null =
-            (move.type === 'end_wanderer_turn' ||
-                move.type === 'end_infrastructure_step') &&
-            state
+            move.type === 'end_wanderer_turn' && state
                 ? {
                       golemCell: state.golem.cell,
                       wandererHp: Object.fromEntries(
@@ -2839,7 +2837,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                             golem={state.golem}
                             golemCardCatalog={game.golem_card_catalog}
                             glyphCatalog={game.glyph_catalog}
-                            golemCardsThisRound={state.golem_cards_this_round}
+                            golemCardsPerTurn={state.golem_cards_per_turn}
                         />
                     )}
 

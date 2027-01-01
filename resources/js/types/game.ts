@@ -85,7 +85,7 @@ export interface GameStateDto {
     active_wanderer_role: RoleKey | null;
     active_wanderer_relic_reasons: Record<string, string | null>;
     actions_per_wanderer_turn: number;
-    golem_cards_this_round: number;
+    golem_cards_per_turn: number;
     infrastructure_pool: Record<InfrastructureType, number>;
     infrastructure_placed_this_turn: number;
     infrastructure_placed_this_turn_log: {

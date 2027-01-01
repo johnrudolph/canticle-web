@@ -131,22 +131,23 @@ test('Accused adds a virtual +1 Shame wherever the Golem\'s Shame is read as a q
         ->and($state->golem['shame'])->toBe(1); // stored value never changes
 });
 
-test('Penitent reduces the Golem\'s cards played this round by its Shame, floored at 0', function () {
+test('Penitent reduces the Golem\'s cards played per turn by its Shame, floored at 0', function () {
     $state = startedGame();
     $state = $state->with(['round' => 1]);
-    $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['penitent'], 'shame' => 2])]);
+    $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['penitent'], 'shame' => 1])]);
 
-    expect($state->golemCardsThisRound())->toBe(1); // base 3 - 2 Shame
+    expect($state->golemCardsPerTurn())->toBe(0) // base 1 - 1 Shame
+        ->and($state->with(['round' => 5])->golemCardsPerTurn())->toBe(1); // base 2 - 1 Shame
 });
 
-test('Lilted reduces the Golem\'s cards played this round by equipped 🎶 Relics', function () {
+test('Lilted reduces the Golem\'s cards played per turn by equipped 🎶 Relics', function () {
     $state = startedGame();
     $state = $state->with(['round' => 1]);
     $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['lilted']])]);
     $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'hand_left' => 'lute', 'hand_right' => 'pipe'];
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped])]);
 
-    expect($state->golemCardsThisRound())->toBe(1); // base 3 - 2 instruments
+    expect($state->golemCardsPerTurn())->toBe(0); // base 1 - 2 instruments
 });
 
 test('Mobile adds +1 to the Golem\'s step budget when it moves toward a target', function () {
@@ -190,12 +191,12 @@ test('Buoyant grants a Wanderer +2 actions on every move', function () {
     expect($state->wanderers['wanderer_a']['actions_remaining'])->toBe($actionsBefore + 1);
 });
 
-test('Empathetic reduces the Golem\'s cards played this round by Wanderers on its space', function () {
+test('Empathetic reduces the Golem\'s cards played per turn by Wanderers on its space', function () {
     $state = startedGame(); // both wanderers + Golem share the hub by default
     $state = $state->with(['round' => 1]);
     $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['empathetic']])]);
 
-    expect($state->golemCardsThisRound())->toBe(1); // base 3 - 2 Wanderers present
+    expect($state->golemCardsPerTurn())->toBe(0); // base 1 - 2 Wanderers present
 });
 
 test('Focused redirects nearest/farthest/least-HP targeting to the highest-HP Wanderer', function () {
@@ -314,6 +315,31 @@ test('Double Down resolves the next Golem card twice and emits golem_card_double
         ->and($doubled['payload']['card_key'])->toBe('pound')
         ->and($state->wanderers['wanderer_a']['hp'])->toBe(5) // Pound's 5 damage, twice
         ->and($state->golem['discard_pile'])->toBe(['double-down', 'pound']); // only popped/discarded once each, not twice
+});
+
+test('Double Down still doubles the next card when it is the Golem\'s only play this turn', function () {
+    $state = startedGame();
+    $state = $state->with(['golem' => $state->golemWith(['revealed' => [
+        ['key' => 'pound', 'tapped' => false],
+        ['key' => 'double-down', 'tapped' => false],
+    ]])]);
+
+    $reflection = new ReflectionMethod(GameEngine::class, 'golemPlayCards');
+    $reflection->setAccessible(true);
+    [$state] = $reflection->invoke(null, $state, 1);
+
+    expect($state->wanderers['wanderer_a']['hp'])->toBe(5); // Pound's 5 damage, twice
+});
+
+test('Paradoxical pays out in every Golem phase, not just the first Wanderer\'s', function () {
+    $state = startedGame();
+    $state = $state->with(['activeWandererIndex' => 1, 'golem' => $state->golemWith(['glyphs' => ['paradoxical'], 'revealed' => [['key' => 'penitence', 'tapped' => false]]])]);
+
+    $reflection = new ReflectionMethod(GameEngine::class, 'resolveGolemTurn');
+    $reflection->setAccessible(true);
+    [$state] = $reflection->invoke(null, $state);
+
+    expect($state->wanderers['wanderer_a']['pending_bonus_actions'])->toBe(1);
 });
 
 test('Accusing gives a Wanderer 1 Shame when a Golem attack actually costs them Health', function () {
@@ -613,9 +639,9 @@ test('Paradoxical banks +1 action for every Wanderer after the Golem\'s first ca
     $state = startedGame();
     $revealed = $state->golem['revealed'];
     $revealed[array_key_last($revealed)] = ['key' => 'self-inscription', 'tapped' => false];
-    $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['paradoxical'], 'revealed' => $revealed])]);
+    $state = $state->with(['activeWandererIndex' => 0, 'golem' => $state->golemWith(['glyphs' => ['paradoxical'], 'revealed' => $revealed])]);
 
-    $reflection = new ReflectionMethod(GameEngine::class, 'resolveGolemPhase');
+    $reflection = new ReflectionMethod(GameEngine::class, 'resolveGolemTurn');
     $reflection->setAccessible(true);
     [$state] = $reflection->invoke(null, $state);
     // A real shuffled deck can draw Fire storm/Roar/Sacrifice of

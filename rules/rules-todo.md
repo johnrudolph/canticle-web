@@ -10,10 +10,16 @@ they're resolved and fold the resolution into my own understanding instead
 - Infrastructure tokens section still says "Each turn you play 2 tokens on
   the mat," but End of Turn now has the Emperor play 1 after each Wanderer's
   turn. Engine follows End of Turn.
-- End of Turn has the Golem play 1-2 cards after each Wanderer's turn, while
-  the Golem phase section, the Gameplay intro and both Golem-player rules
-  still describe one Golem phase per round. Not implemented until it's clear
-  whether the new cards replace that phase.
+- The Gameplay intro still has the Golem play after all the Wanderers, and the
+  5-player paragraph still has the Golem player pick up and order every card.
+  Engine follows End of Turn's Golem phase.
+- Moving the Golem phase (revision #10) dropped the text on where Glyph cards
+  go, the limit of 3 active Glyphs, and what "tap" means. Engine still does
+  all three.
+- Adversary mode says "one of the 4 face-up Golem cards," but Setup lays out 3
+  next to the deck.
+- Penitent, Lilted and Empathetic take whole cards off a Golem phase that is
+  now only 1-2 cards long, so one of them can cancel it outright.
 - Builder's gloves ("during the Emperor's phase, the Emperor may play +1") and
   Productive ("plays 3 Infrastructure during their phase") are worded around a
   step the Emperor's phase no longer has. Engine reads them literally: 1 and 3

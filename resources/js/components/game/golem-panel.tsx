@@ -11,13 +11,13 @@ export function GolemPanel({
     golem,
     golemCardCatalog,
     glyphCatalog,
-    golemCardsThisRound,
+    golemCardsPerTurn,
     isActive = false,
 }: {
     golem: GolemState;
     golemCardCatalog: Record<string, GolemCardCatalogEntry>;
     glyphCatalog: Record<string, GlyphCatalogEntry>;
-    golemCardsThisRound: number;
+    golemCardsPerTurn: number;
     isActive?: boolean;
 }) {
     const [detailOpen, setDetailOpen] = useState(false);
@@ -35,7 +35,9 @@ export function GolemPanel({
                     <RoleAvatar role="golem" size="lg" />
                     <div>
                         <p className="font-medium">
-                            Golem — plays {golemCardsThisRound} cards this round
+                            Golem — plays {golemCardsPerTurn}{' '}
+                            {golemCardsPerTurn === 1 ? 'card' : 'cards'} after
+                            each turn
                         </p>
                         <p className="text-muted-foreground">
                             Shame: {golem.shame} · Draw: {golem.draw_pile_count}{' '}
@@ -98,7 +100,7 @@ export function GolemPanel({
                 golem={golem}
                 golemCardCatalog={golemCardCatalog}
                 glyphCatalog={glyphCatalog}
-                golemCardsThisRound={golemCardsThisRound}
+                golemCardsPerTurn={golemCardsPerTurn}
             />
         </>
     );

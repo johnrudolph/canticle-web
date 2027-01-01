@@ -16,7 +16,8 @@ use App\Game\Catalog\RelicCatalog;
  * Golem), Emperor phase (play a Location — dealing its Relics automatically
  * — discard, redraw), Wanderer phase (move, search, equip/drop/pickup
  * Relics, with the Emperor placing 1 Infrastructure after each
- * Wanderer's turn), and a Golem phase that actually
+ * Wanderer's turn), and a Golem that plays after each of those turns and
+ * actually
  * resolves cards — see resolveGolemCard() for exactly which of the 29
  * cards have real behavior vs. are logged-but-not-executed. Relic
  * *effects* are never executed, only dealing/searching/equipping them.
@@ -5381,6 +5382,37 @@ final class GameEngine
             $events[] = ['type' => 'wanderer_healed', 'role_key' => $actorRole, 'payload' => ['hp' => $hp]];
         }
 
+        if (! $state->golemSkipped) {
+            [$state, $golemEvents] = self::resolveGolemTurn($state);
+            $events = [...$events, ...$golemEvents];
+        }
+
+        // Fire storm/Roar/Sacrifice of Possessions forced a choice —
+        // the turn genuinely isn't over yet. resolveGolemCardChoice()
+        // picks the rest of this up (remaining cards, then the Emperor's
+        // placement) once every awaited Wanderer has responded.
+        if ($state->pendingGolemCardChoice !== null) {
+            return [$state, $events];
+        }
+
+        [$state, $moreEvents] = self::afterGolemTurn($state);
+
+        return [$state, [...$events, ...$moreEvents]];
+    }
+
+    /**
+     * Everything that follows the Golem's end-of-turn cards, shared with
+     * resolveGolemCardChoice().
+     *
+     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
+     */
+    private static function afterGolemTurn(GameState $state): array
+    {
+        // Checked here too (not just apply()'s own post-processing
+        // pass): with nothing for the Emperor to place, the game can be
+        // scored within this same move, and Fragile Chapel must already
+        // be gone by then if the Golem just reached it.
+        [$state, $events] = self::checkFragileChapelDestruction($state);
         [$state, $moreEvents] = self::beginEndOfTurnInfrastructure($state);
 
         return [$state, [...$events, ...$moreEvents]];
@@ -5410,7 +5442,7 @@ final class GameEngine
     /**
      * The Emperor confirms their end-of-turn placement. A separate move
      * from place_infrastructure so a misplaced token can still be undone
-     * before the next turn (or the Golem phase) begins.
+     * before the next turn begins.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
@@ -5447,7 +5479,7 @@ final class GameEngine
 
     /**
      * Starts the next Wanderer's turn, or — after the last one — ends
-     * the Wanderer phase and resolves the Golem phase.
+     * the Wanderer phase and the round.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
@@ -5479,7 +5511,7 @@ final class GameEngine
         [$state, $houseOfCryptidsEvents] = self::tuckAtHouseOfCryptids($state);
         $events = [...$events, ...$houseOfCryptidsEvents];
 
-        [$state, $endRoundEvents] = self::endRound($state);
+        [$state, $endRoundEvents] = self::finishRound($state);
 
         return [$state, [...$events, ...$endRoundEvents]];
     }
@@ -5489,8 +5521,8 @@ final class GameEngine
      * Golem's space when the Wanderer phase ends, tuck a Golem card
      * here. When 4 cards are tucked here, return them to the Golem
      * discard pile and gain 📜📜." Checked right as the Wanderer phase
-     * actually ends (the last Wanderer's endWandererTurn, before the
-     * Golem phase resolves). Tucks from the top of the draw pile.
+     * actually ends (finishWandererTurn() after the last Wanderer, before
+     * the round ends). Tucks from the top of the draw pile.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
@@ -5594,7 +5626,7 @@ final class GameEngine
         }
 
         // Paradoxical Glyph: whatever got banked in pending_bonus_actions
-        // since this Wanderer's last turn started (see resolveGolemPhase())
+        // since this Wanderer's last turn started (see resolveGolemTurn())
         // is spent now — the caller is responsible for resetting it to 0
         // alongside setting actions_remaining to this return value.
         $actionsPerTurn += $state->wanderers[$role]['pending_bonus_actions'];
@@ -5643,50 +5675,15 @@ final class GameEngine
     }
 
     /**
-     * Resolves the Golem phase (right to left, refilling the revealed row
-     * after each card — see Golem Mat), then advances the round or
-     * finishes the game after round 8.
+     * Ends the round: scores and finishes the game after round 8 (or an
+     * early Exile), otherwise hands over to the next Emperor phase.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
-    private static function endRound(GameState $state): array
+    private static function finishRound(GameState $state): array
     {
-        [$state, $events] = $state->golemSkipped
-            ? [$state, []]
-            : self::resolveGolemPhase($state);
+        $events = [];
 
-        // Fire storm/Roar/Sacrifice of Possessions forced a choice —
-        // the round genuinely isn't over yet. resolveGolemCardChoice()
-        // picks the rest of this up (remaining cards, then everything
-        // below) once every awaited Wanderer has responded.
-        if ($state->pendingGolemCardChoice !== null) {
-            return [$state, $events];
-        }
-
-        // Checked here too (not just apply()'s own post-processing
-        // pass) so a Golem move during this very phase that triggers
-        // Fragile Chapel's destruction is already reflected before
-        // finishRoundAfterGolemPhase() runs its "is it still here?"
-        // end-of-game scoring check on round 8 — otherwise the order
-        // would be backwards (scoring seeing it as still standing one
-        // tick before it's destroyed).
-        [$state, $chapelEvents] = self::checkFragileChapelDestruction($state);
-        $events = [...$events, ...$chapelEvents];
-
-        return self::finishRoundAfterGolemPhase($state, $events);
-    }
-
-    /**
-     * Everything endRound() does once the Golem phase (including any
-     * forced mid-phase choice) is fully resolved — factored out so
-     * resolveGolemCardChoice() can run the exact same tail once it
-     * finishes resuming, instead of duplicating it.
-     *
-     * @param  list<array{type: string, role_key: ?string, payload: array<string, mixed>}>  $events
-     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
-     */
-    private static function finishRoundAfterGolemPhase(GameState $state, array $events): array
-    {
         if ($state->round >= self::ROUND_LIMIT) {
             [$state, $scoringEvents] = self::applyEndOfGameScoring($state);
             $state = $state->with(['phase' => 'finished', 'activeWandererIndex' => null]);
@@ -5762,10 +5759,9 @@ final class GameEngine
      * still counts as decided, so a bad choice can't deadlock the
      * round for everyone else.
      *
-     * Once every awaited Wanderer has responded, resumes the Golem
-     * phase (whatever cards were still owed) and then runs the exact
-     * same round-end tail endRound() would have — this move might
-     * finish the round, possibly even the game.
+     * Once every awaited Wanderer has responded, resumes the Golem's
+     * turn (whatever cards were still owed) and then hands over to the
+     * Emperor's placement, same as endWandererTurn().
      *
      * @param  array<string, mixed>  $move
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
@@ -5826,10 +5822,9 @@ final class GameEngine
             return [$state, $events]; // hit another forced choice further on
         }
 
-        [$state, $chapelEvents] = self::checkFragileChapelDestruction($state);
-        $events = [...$events, ...$chapelEvents];
+        [$state, $afterEvents] = self::afterGolemTurn($state);
 
-        return self::finishRoundAfterGolemPhase($state, $events);
+        return [$state, [...$events, ...$afterEvents]];
     }
 
     /**
@@ -6189,7 +6184,7 @@ final class GameEngine
         // Exile: "If all Wanderers are on this location at the end of
         // any round prior to the final round, the game ends
         // immediately. Gain 📜📜📜." This runs exactly when that
-        // early end actually fired (endRound's exile branch calls
+        // early end actually fired (finishRound's exile branch calls
         // this function only once everyone is confirmed there).
         foreach ($state->board as $key => $entry) {
             if ($entry['location_key'] !== 'exile') {
@@ -6219,9 +6214,9 @@ final class GameEngine
     /**
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
-    private static function resolveGolemPhase(GameState $state): array
+    private static function resolveGolemTurn(GameState $state): array
     {
-        $count = $state->golemCardsThisRound();
+        $count = $state->golemCardsPerTurn();
 
         // Paradoxical Glyph: "After the Golem plays its first card of
         // the Golem Phase, each Wanderer may 🦶1." This fires outside
@@ -6233,7 +6228,8 @@ final class GameEngine
         // starts (see turnStartActions()). Split off the first card
         // specifically so this doesn't also fire for golemPlayCards()
         // calls elsewhere (Cabalist brand, Reactive, etc.) that
-        // aren't the Golem Phase itself.
+        // aren't the Golem Phase itself. rules.md has a Golem phase at
+        // the end of every Wanderer's turn, so this pays out after each.
         if (! in_array('paradoxical', $state->golem['glyphs'], true) || $count <= 0) {
             return self::golemPlayCards($state, $count, true);
         }
@@ -6326,7 +6322,10 @@ final class GameEngine
                 }
             }
 
-            if ($effects['double_next'] && $i + 1 < $count) {
+            // Not conditional on another play being left: "Play another
+            // action" makes Double Down bring its own next card along even
+            // when it was the Golem's only one this turn.
+            if ($effects['double_next']) {
                 // "Perform the next Golem card twice" — doubles the next
                 // physical card's effect without consuming an extra one of
                 // this round's N plays: both performances happen right here,
@@ -6383,7 +6382,7 @@ final class GameEngine
             if ($allowPause && $state->pendingGolemCardChoice !== null) {
                 $state = $state->with(['pendingGolemCardChoice' => [
                     ...$state->pendingGolemCardChoice,
-                    'remaining_cards' => $count - $i - 1,
+                    'remaining_cards' => max(0, $count - $i - 1),
                 ]]);
                 break;
             }
@@ -8117,7 +8116,7 @@ final class GameEngine
             // by Wanderers." Counts every instrument equipped across
             // ALL Wanderers, not just the one being hit — same
             // whole-board counting convention as Lilted's instrument
-            // count (GameState::golemCardsThisRound).
+            // count (GameState::golemCardsPerTurn).
             if (in_array('charmed', $golemGlyphs, true)) {
                 $instruments = ['lute', 'pipe', 'tabor-drum'];
                 $charmedCount = 0;
