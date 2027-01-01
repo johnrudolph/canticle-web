@@ -139,13 +139,16 @@ test('Reaching 0 Health for real sets was_ever_exhausted; Cabalist wraps\' save 
     expect($saved->wanderers['wanderer_b']['was_ever_exhausted'])->toBeFalse();
 });
 
-test('Scriptorium blocks entry unless it has 4 adjacent Locations with Monolith Shards', function () {
+test('Scriptorium blocks entry unless it has 3 Monolith Shards adjacent', function () {
     // rules.md 2026-11-24 revision: previously a one-time "move all
     // Shards to the Emperor's pool when built" effect; now an ongoing
     // entry restriction instead.
     $state = startedGame();
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'scriptorium'];
+    foreach (array_map(Board::key(...), Board::occupiedNeighbors([1, 0], $board)) as $i => $key) {
+        $board[$key] = [...$board[$key], 'infrastructure' => $i < 2 ? ['monolith_shard'] : []];
+    }
     $state = $state->with(['board' => $board]);
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['cell' => [0, 1]])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
@@ -160,12 +163,12 @@ test('Scriptorium blocks entry unless it has 4 adjacent Locations with Monolith 
         ->toThrow(InvalidMoveException::class, 'Scriptorium');
 });
 
-test('Scriptorium allows entry once it has 4 adjacent Locations with Monolith Shards', function () {
+test('Scriptorium allows entry once it has 3 Monolith Shards adjacent', function () {
     $state = startedGame();
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'scriptorium'];
     $neighborKeys = array_map(Board::key(...), Board::occupiedNeighbors([1, 0], $board));
-    foreach (array_slice($neighborKeys, 0, 4) as $key) {
+    foreach (array_slice($neighborKeys, 0, 3) as $key) {
         $board[$key] = [...$board[$key], 'infrastructure' => ['monolith_shard']];
     }
     $state = $state->with(['board' => $board]);
@@ -178,7 +181,7 @@ test('Scriptorium allows entry once it has 4 adjacent Locations with Monolith Sh
     expect($state->wanderers['wanderer_a']['cell'])->toBe([1, 0]);
 });
 
-test('Defenders\' Guild tucks an attack Golem card that dealt 0 damage, and returns + gains Prophecy at 4', function () {
+test('Defenders\' Guild tucks an attack Golem card that dealt 0 damage, and keeps every one', function () {
     $state = startedGame();
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'defenders-guild'];
@@ -202,10 +205,9 @@ test('Defenders\' Guild tucks an attack Golem card that dealt 0 damage, and retu
     expect($state->board['1,0']['tucked'])->toHaveCount(3);
 
     [$state, $events] = $reflection->invoke(null, $discard($state, 'fire-storm'), 'fire-storm', $hpBefore);
-    expect($state->board['1,0']['tucked'])->toBe([])
-        ->and(array_count_values($state->golem['discard_pile']))->toMatchArray(['charge' => 1, 'lurch' => 1, 'pound' => 1, 'fire-storm' => 1])
-        ->and($state->prophecy)->toBe(2)
-        ->and(collect($events)->pluck('type'))->toContain('defenders_guild_cards_returned');
+    expect($state->board['1,0']['tucked'])->toBe(['charge', 'lurch', 'pound', 'fire-storm'])
+        ->and($state->prophecy)->toBe(0)
+        ->and(collect($events)->pluck('type')->all())->toBe(['golem_card_tucked']);
 });
 
 test('Defenders\' Guild never tucks a second copy of a card that is already tucked', function () {

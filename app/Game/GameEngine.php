@@ -245,7 +245,11 @@ final class GameEngine
             $best = null;
             $bestDistance = -1;
 
-            foreach (Board::occupiedNeighbors($cell, $state->board) as $option) {
+            foreach (self::withRoadContinuations($state, $role, Board::occupiedNeighbors($cell, $state->board)) as $option) {
+                if ($option === $cell) {
+                    continue;
+                }
+
                 $distance = Board::distance($golemCell, $option, $state->board) ?? 0;
 
                 if ($distance > $bestDistance) {
@@ -1499,7 +1503,6 @@ final class GameEngine
             'burial-robes' => [...self::relicHealSharedCell($state, $actorRole, 15), false],
             'divine-healing-oil' => [...self::relicDivineHealingOil($state, $actorRole, $move), false],
             'hands-of-pity' => [...self::relicHandsOfPity($state, $actorRole, $move), false],
-            'golem-disguise' => [...self::relicDiscardGolemTopCard($state), false],
             'golem-whistle' => [...self::relicSummonGolem($state, $actorRole), false],
             'quantum-robes' => [...self::relicSwapWithAlly($state, $actorRole, $move), false],
             'last-rites' => [...self::relicHealAllyToMax($state, $actorRole, $move), true],
@@ -2652,39 +2655,16 @@ final class GameEngine
     }
 
     /**
-     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
-     */
-    private static function relicDiscardGolemTopCard(GameState $state): array
-    {
-        $golem = $state->golem;
-
-        if ($golem['draw_pile'] === []) {
-            return [$state, []];
-        }
-
-        $discarded = array_shift($golem['draw_pile']);
-        $golem['discard_pile'][] = $discarded['key'];
-        $state = $state->with(['golem' => $golem]);
-
-        return [$state, [['type' => 'golem_card_discarded', 'role_key' => null, 'payload' => ['card_key' => $discarded['key']]]]];
-    }
-
-    /**
      * Flips the next $count untapped cards from the top of the Golem's
      * draw pile face-down, in place — several Relics do this (Blinding
-     * explosion, Whip of Justice, Defanging tool, Golem log, Silent
-     * hunting cloak, Peacemaker's spirit, Soothing Lullaby). Defanging
-     * tool and Golem log additionally tuck the flipped cards into their
-     * own per-Relic progress state, which doesn't exist yet — those two
-     * remain unimplemented. Silent hunting cloak's printed text is
-     * missing its verb (data issue, not a design question — see
-     * rules-todo.md) and is also unimplemented pending a fix.
+     * explosion, Whip of Justice, Defanging tool, Golem log,
+     * Peacemaker's spirit, Soothing Lullaby).
      *
      * Enraged Glyph: "Golem Cards cannot be tapped" — the single
-     * chokepoint every tap effect routes through (plus Golem counter's
-     * own revealed-row tap, gated the same way directly in
-     * relicGolemCounter), so gating here covers every other Relic in
-     * the list above for free.
+     * chokepoint every tap effect routes through (except Golem counter's
+     * and Silent hunting cloak's own revealed-row taps, gated the same
+     * way directly in their own methods), so gating here covers every
+     * Relic in the list above for free.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>, 2: int} 2 = how many were actually tapped
      */
@@ -4227,7 +4207,9 @@ final class GameEngine
 
     /**
      * Silent hunting cloak: "When on a space that produces 🐾, with the
-     * Golem, tap its next 2 untapped cards."
+     * Golem, tap its 2 rightmost cards." These are the next 2 cards the
+     * Golem will play (the end of the revealed row). One that is already
+     * tapped just stays tapped; the effect doesn't skip ahead past it.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
@@ -4240,9 +4222,23 @@ final class GameEngine
             return [$state, []];
         }
 
-        [$state, $events] = self::tapGolemDrawPile($state, 2);
+        if (in_array('enraged', $state->golem['glyphs'], true)) {
+            return [$state, []];
+        }
 
-        return [$state, $events];
+        $golem = $state->golem;
+        $events = [];
+
+        foreach (array_slice(array_keys($golem['revealed']), -2) as $i) {
+            if ($golem['revealed'][$i]['tapped']) {
+                continue;
+            }
+
+            $golem['revealed'][$i]['tapped'] = true;
+            $events[] = ['type' => 'golem_card_flipped_tapped', 'role_key' => null, 'payload' => ['card_key' => $golem['revealed'][$i]['key']]];
+        }
+
+        return [$state->with(['golem' => $golem]), $events];
     }
 
     /**
@@ -4659,8 +4655,8 @@ final class GameEngine
     /**
      * Dispatches each "Inscribe" card on its full disambiguated key —
      * see resolveRelicAction's docblock for why. All 12 add a specific
-     * Glyph type under a specific condition; all but inscribe-12 then
-     * trash themselves (per each one's own printed text).
+     * Glyph type under a specific condition, then trash themselves (per
+     * each one's own printed text).
      *
      * inscribe-7 ("When the Golem hits you, add a 🌑 Glyph...") is a
      * reactive trigger, not a player-initiated action — it's a no-op
@@ -4710,7 +4706,7 @@ final class GameEngine
                 : $noOp,
 
             'inscribe-12' => $onGolemSpace && self::allWanderersMutuallyAtLeastDistance($state, 2)
-                ? self::inscribeOutcome($state, '🤝', $actorRole, 1, false)
+                ? self::inscribeOutcome($state, '🤝', $actorRole, 1, true)
                 : $noOp,
 
             default => $noOp,
@@ -5052,11 +5048,9 @@ final class GameEngine
 
     /**
      * Catacombs: "A Wanderer can only enter this space if they were
-     * exhausted earlier in the game." Scriptorium (rules.md 2026-11-24
-     * revision — previously a one-time "move all Shards to the pool
-     * when built" effect, now): "Ongoing: Wanderers may only enter this
-     * Location if it has 4 adjacent locations that have Monolith
-     * Shards." Both are entry restrictions on the destination, so they
+     * exhausted earlier in the game." Scriptorium: "Ongoing: Wanderers
+     * may only enter this Location if it has 3 Monolith Shards on spaces
+     * adjacent to it." Both are entry restrictions on the destination, so they
      * share this one chokepoint. Applies to every way a Wanderer's cell
      * can change — not just a plain move_wanderer — so every caller
      * below checks this before actually moving someone into $cell,
@@ -5081,7 +5075,7 @@ final class GameEngine
                 fn (array $neighbor) => in_array('monolith_shard', $state->board[Board::key($neighbor)]['infrastructure'], true),
             ));
 
-            return $shardNeighbors < 4;
+            return $shardNeighbors < 3;
         }
 
         return false;
@@ -5105,7 +5099,7 @@ final class GameEngine
 
         return match ($state->board[Board::key($cell)]['location_key']) {
             'catacombs' => 'Catacombs: only a Wanderer who has been exhausted before may enter.',
-            'scriptorium' => 'Scriptorium: only enterable once it has 4 adjacent spaces with a Monolith Shard.',
+            'scriptorium' => 'Scriptorium: only enterable once it has 3 adjacent spaces with a Monolith Shard.',
             default => 'That space cannot be entered right now.',
         };
     }
@@ -5508,9 +5502,6 @@ final class GameEngine
             return [$state, $events];
         }
 
-        [$state, $houseOfCryptidsEvents] = self::tuckAtHouseOfCryptids($state);
-        $events = [...$events, ...$houseOfCryptidsEvents];
-
         [$state, $endRoundEvents] = self::finishRound($state);
 
         return [$state, [...$events, ...$endRoundEvents]];
@@ -5518,11 +5509,9 @@ final class GameEngine
 
     /**
      * House of Cryptids: "Ongoing: If at least 1 Wanderer is on the
-     * Golem's space when the Wanderer phase ends, tuck a Golem card
-     * here. When 4 cards are tucked here, return them to the Golem
-     * discard pile and gain 📜📜." Checked right as the Wanderer phase
-     * actually ends (finishWandererTurn() after the last Wanderer, before
-     * the round ends). Tucks from the top of the draw pile.
+     * Golem's space when the Emperor Phase begins, tuck the top card of
+     * the Golem discard pile here." Scored at the end of the game, see
+     * applyEndOfGameScoring().
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
@@ -5559,31 +5548,18 @@ final class GameEngine
             return [$state, []];
         }
 
-        $drawPile = $state->golem['draw_pile'];
+        $discardPile = $state->golem['discard_pile'];
 
-        if ($drawPile === []) {
+        if ($discardPile === []) {
             return [$state, []];
         }
 
-        $cardEntry = array_shift($drawPile);
-        $state = $state->with(['golem' => $state->golemWith(['draw_pile' => $drawPile])]);
-
+        $cardKey = array_pop($discardPile);
         $board = $state->board;
-        $tucked = [...$board[$houseKey]['tucked'], $cardEntry['key']];
-        $events = [['type' => 'golem_card_tucked', 'role_key' => null, 'payload' => ['card_key' => $cardEntry['key']]]];
+        $board[$houseKey] = [...$board[$houseKey], 'tucked' => [...$board[$houseKey]['tucked'], $cardKey]];
+        $state = $state->with(['golem' => $state->golemWith(['discard_pile' => $discardPile]), 'board' => $board]);
 
-        if (count($tucked) >= 4) {
-            $golem = $state->golem;
-            $golem['discard_pile'] = [...$golem['discard_pile'], ...$tucked];
-            $state = $state->with(['golem' => $golem]);
-            $tucked = [];
-            $events[] = ['type' => 'house_of_cryptids_cards_returned', 'role_key' => null, 'payload' => []];
-        }
-
-        $board[$houseKey] = [...$board[$houseKey], 'tucked' => $tucked];
-        $state = $state->with(['board' => $board]);
-
-        return [$state, $events];
+        return [$state, [['type' => 'golem_card_tucked', 'role_key' => null, 'payload' => ['card_key' => $cardKey, 'location' => 'house-of-cryptids']]]];
     }
 
     /**
@@ -5746,13 +5722,15 @@ final class GameEngine
         ]);
         $events[] = ['type' => 'round_started', 'role_key' => null, 'payload' => ['round' => $nextRound]];
 
-        return [$state, $events];
+        [$state, $houseOfCryptidsEvents] = self::tuckAtHouseOfCryptids($state);
+
+        return [$state, [...$events, ...$houseOfCryptidsEvents]];
     }
 
     /**
      * Resolves one Wanderer's response to a pendingGolemCardChoice
      * (Fire storm/Sacrifice of Possessions: which Relic to trash;
-     * Roar: which direction to flee). An invalid choice (a Relic not
+     * Roar/Summoning Roar: which space to move to). An invalid choice (a Relic not
      * actually equipped, a direction leading nowhere/blocked) is a
      * no-op for that Wanderer specifically — same "no-op rather than
      * reject" handling as every other pendingXxx resolve move — but
@@ -5788,13 +5766,23 @@ final class GameEngine
         } elseif ($pending['type'] === 'move_direction') {
             $direction = (string) ($move['direction'] ?? '');
             $cell = $state->wanderers[$actorRole]['cell'];
-            $destination = $direction !== '' && $cell !== null ? Board::neighbor($cell, $direction) : null;
+            $chosen = is_array($move['cell'] ?? null)
+                ? $move['cell']
+                : ($direction !== '' ? Board::neighbor($cell, $direction) : null);
 
-            if ($destination === null
-                || ! array_key_exists(Board::key($destination), $state->board)
-                || self::entryBlocked($state, $actorRole, $destination)
-            ) {
-                throw new InvalidMoveException('You cannot flee in that direction.');
+            // A game saved before choices listed their options only ever
+            // has Roar pending here.
+            $options = $pending['options'][$actorRole] ?? self::roarOptions($state, $actorRole);
+            $destination = null;
+            foreach ($options as $option) {
+                if ($chosen !== null && $option === array_map(intval(...), array_values($chosen))) {
+                    $destination = $option;
+                    break;
+                }
+            }
+
+            if ($destination === null) {
+                throw new InvalidMoveException('You cannot move there.');
             }
 
             $state = $state->with(['wanderers' => $state->wanderersWith($actorRole, ['cell' => $destination])]);
@@ -5814,6 +5802,11 @@ final class GameEngine
 
         $remainingCards = $pending['remaining_cards'];
         $state = $state->with(['pendingGolemCardChoice' => null]);
+
+        if ($pending['card_key'] === 'summoning-roar') {
+            [$state, $e] = self::finishSummoningRoar($state);
+            $events = [...$events, ...$e];
+        }
 
         [$state, $moreEvents] = self::golemPlayCards($state, $remainingCards, true);
         $events = [...$events, ...$moreEvents];
@@ -5923,8 +5916,8 @@ final class GameEngine
 
         // Builder's site: "End of game: If every Road is in play, and
         // there is a space that contains every type of infrastructure,
-        // gain 📜📜." "Every Road is in play" means none left in the
-        // fixed pool; "every type" means all 4 — Monolith Shard, Road,
+        // gain 📜📜." "Every Road is in play" means all of them are on the
+        // board; "every type" means all 4 — Monolith Shard, Road,
         // Walls, Fruit tree — on one single space.
         $buildersSiteBuilt = false;
         foreach ($state->board as $entry) {
@@ -5934,7 +5927,7 @@ final class GameEngine
             }
         }
 
-        if ($buildersSiteBuilt && ($state->infrastructurePool['road'] ?? 0) === 0) {
+        if ($buildersSiteBuilt && self::allInPlay($state, 'road')) {
             $infrastructureTypes = ['monolith_shard', 'road', 'walls', 'fruit_tree'];
             $hasFullSpace = false;
 
@@ -5952,19 +5945,22 @@ final class GameEngine
         }
 
         // Bazaar: "End of game: Gain 📜 for every 4 Relics tucked here."
+        // Defenders' Guild: "End of Game: Gain 📜 for every 3 cards
+        // tucked here." House of Cryptids: "End of Game: Gain 📜 for
+        // every 2 cards tucked here."
+        $cardsPerProphecy = ['bazaar' => 4, 'defenders-guild' => 3, 'house-of-cryptids' => 2];
+
         foreach ($state->board as $entry) {
-            if ($entry['location_key'] !== 'bazaar') {
+            if (! isset($cardsPerProphecy[$entry['location_key']])) {
                 continue;
             }
 
-            $gained = intdiv(count($entry['tucked']), 4);
+            $gained = intdiv(count($entry['tucked']), $cardsPerProphecy[$entry['location_key']]);
 
             if ($gained > 0) {
                 $state = $state->with(['prophecy' => $state->prophecy + $gained]);
-                $events[] = ['type' => 'prophecy_gained', 'role_key' => null, 'payload' => ['amount' => $gained, 'reason' => 'bazaar']];
+                $events[] = ['type' => 'prophecy_gained', 'role_key' => null, 'payload' => ['amount' => $gained, 'reason' => $entry['location_key']]];
             }
-
-            break;
         }
 
         // Cathedral: "End of game: Gain 📜 for each tucked Relic that
@@ -6120,7 +6116,7 @@ final class GameEngine
             }
         }
 
-        if ($scriptoriumBuilt && ($state->infrastructurePool['monolith_shard'] ?? 0) === 0) {
+        if ($scriptoriumBuilt && self::allInPlay($state, 'monolith_shard')) {
             $state = $state->with(['prophecy' => $state->prophecy + 2]);
             $events[] = ['type' => 'prophecy_gained', 'role_key' => null, 'payload' => ['amount' => 2, 'reason' => 'scriptorium']];
         }
@@ -6297,29 +6293,13 @@ final class GameEngine
             [$state, $cardEvents, $effects] = self::resolveOrSkipTappedCard($state, $cardEntry, $allowPause);
             $events = [...$events, ...$cardEvents];
 
-            [$state, $forgivingEvents] = self::applyForgivingHeal($state);
-            $events = [...$events, ...$forgivingEvents];
+            if (! self::summoningRoarPending($state)) {
+                [$state, $forgivingEvents] = self::applyForgivingHeal($state);
+                $events = [...$events, ...$forgivingEvents];
+            }
 
             if ($adaptiveInPlay) {
-                $anyDamage = false;
-                foreach ($state->wanderers as $role => $wanderer) {
-                    if ($wanderer['hp'] < ($hpBeforeAdaptive[$role] ?? $wanderer['hp'])) {
-                        $anyDamage = true;
-                        break;
-                    }
-                }
-
-                if ($anyDamage) {
-                    $golem = $state->golem;
-                    $discardIndex = array_search($cardEntry['key'], $golem['discard_pile'], true);
-
-                    if ($discardIndex !== false) {
-                        unset($golem['discard_pile'][$discardIndex]);
-                        $golem['discard_pile'] = array_values($golem['discard_pile']);
-                        $golem['draw_pile'][] = ['key' => $cardEntry['key'], 'tapped' => false];
-                        $state = $state->with(['golem' => $golem]);
-                    }
-                }
+                $state = self::applyAdaptive($state, $cardEntry['key'], $hpBeforeAdaptive);
             }
 
             // Not conditional on another play being left: "Play another
@@ -6389,6 +6369,42 @@ final class GameEngine
         }
 
         return [$state, $events];
+    }
+
+    /**
+     * Adaptive Glyph: moves a just-discarded Golem card to the bottom of
+     * the draw pile if any Wanderer lost Health to it.
+     *
+     * @param  array<string, int>  $hpBefore
+     */
+    private static function applyAdaptive(GameState $state, string $cardKey, array $hpBefore): GameState
+    {
+        $anyDamage = false;
+        foreach ($state->wanderers as $role => $wanderer) {
+            if ($wanderer['hp'] < ($hpBefore[$role] ?? $wanderer['hp'])) {
+                $anyDamage = true;
+                break;
+            }
+        }
+
+        $golem = $state->golem;
+        $discardIndex = array_search($cardKey, $golem['discard_pile'], true);
+
+        if (! $anyDamage || $discardIndex === false) {
+            return $state;
+        }
+
+        unset($golem['discard_pile'][$discardIndex]);
+        $golem['discard_pile'] = array_values($golem['discard_pile']);
+        $golem['draw_pile'][] = ['key' => $cardKey, 'tapped' => false];
+
+        return $state->with(['golem' => $golem]);
+    }
+
+    /** Whether Summoning Roar is still waiting to deal its 👊. */
+    private static function summoningRoarPending(GameState $state): bool
+    {
+        return ($state->pendingGolemCardChoice['card_key'] ?? null) === 'summoning-roar';
     }
 
     /**
@@ -6493,7 +6509,7 @@ final class GameEngine
             [$state, $events, $effects] = self::resolveGolemCard($state, $cardEntry['key'], $allowPause);
         }
 
-        if ($isAttackCard) {
+        if ($isAttackCard && ! self::summoningRoarPending($state)) {
             [$state, $tuckEvents] = self::maybeTuckAtDefendersGuild($state, $cardEntry['key'], $hpBefore);
             $events = [...$events, ...$tuckEvents];
             $state = $state->with(['golem' => $state->golemWith(['active_attack_reduction' => 0])]);
@@ -6505,8 +6521,8 @@ final class GameEngine
     /**
      * Defenders' Guild: "Ongoing: When the Golem plays a card (tapped or
      * untapped) with 👊 but Wanderers lose 0 health, tuck the Golem card
-     * here. When 4 cards are tucked, return them to the Golem discard
-     * pile, and gain 📜📜." Detected generically via an HP-diff snapshot
+     * here." Scored at the end of the game, see applyEndOfGameScoring().
+     * Detected generically via an HP-diff snapshot
      * (same trick as Divine Icon/Golem sanctuary) rather than special-
      * casing which attack cards can deal 0 — a tapped card, a card with
      * no Wanderer in range, or Cabalist's Gown immunity all qualify.
@@ -6551,23 +6567,10 @@ final class GameEngine
         $state = $state->with(['golem' => $golem]);
 
         $board = $state->board;
-        $tucked = [...$board[$guildKey]['tucked'], $cardKey];
-        $events = [['type' => 'golem_card_tucked', 'role_key' => null, 'payload' => ['card_key' => $cardKey, 'location' => 'defenders-guild']]];
-
-        if (count($tucked) >= 4) {
-            $golem = $state->golem;
-            $golem['discard_pile'] = [...$golem['discard_pile'], ...$tucked];
-            $tucked = [];
-            $state = $state->with(['golem' => $golem, 'prophecy' => $state->prophecy + 2]);
-            $events[] = ['type' => 'defenders_guild_cards_returned', 'role_key' => null, 'payload' => []];
-            $events[] = ['type' => 'prophecy_gained', 'role_key' => null, 'payload' => ['amount' => 2]];
-        }
-
-        $board = $state->board;
-        $board[$guildKey] = [...$board[$guildKey], 'tucked' => $tucked];
+        $board[$guildKey] = [...$board[$guildKey], 'tucked' => [...$board[$guildKey]['tucked'], $cardKey]];
         $state = $state->with(['board' => $board]);
 
-        return [$state, $events];
+        return [$state, [['type' => 'golem_card_tucked', 'role_key' => null, 'payload' => ['card_key' => $cardKey, 'location' => 'defenders-guild']]]];
     }
 
     /**
@@ -6618,13 +6621,6 @@ final class GameEngine
      * phase for the Emperor to pick one (rules.md says the Emperor
      * chooses) — there's no mid-phase interactive decision point built
      * yet. Exhausted (0 HP) Wanderers are never targeted or damaged.
-     *
-     * Focused Glyph only overrides single-target selection (Stalk,
-     * Pursue, Charge/Lurch/Pound's implicit "nearest," Targeted
-     * attack) — area-effect cards (Storm, Dissent, Overcharge, etc.)
-     * still hit every Wanderer in range regardless of Focused, since
-     * "effectively invisible to it" isn't modeled as excluding them
-     * from area effects, only from being chosen as a specific target.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>, 2: array{double_next: bool, extra_from_bottom: int}}
      */
@@ -6733,7 +6729,7 @@ final class GameEngine
                         continue;
                     }
 
-                    [$state, $damageEvents] = self::applyDamage($state, $role, 2 * $shame, true);
+                    [$state, $damageEvents] = self::applyDamage($state, $role, 2 * $shame, true, true);
                     $events = [...$events, ...$damageEvents];
                 }
                 break;
@@ -6796,7 +6792,7 @@ final class GameEngine
                 break;
 
             case 'summoning-roar':
-                [$state, $e] = self::golemSummoningRoar($state);
+                [$state, $e] = self::golemSummoningRoar($state, $allowPause);
                 $events = [...$events, ...$e];
                 break;
 
@@ -6807,11 +6803,6 @@ final class GameEngine
 
             case 'rage-against-time':
                 [$state, $e] = self::golemAttackHere($state, $state->prophecy);
-                $events = [...$events, ...$e];
-                break;
-
-            case 'whirlwind':
-                [$state, $e] = self::golemWhirlwind($state);
                 $events = [...$events, ...$e];
                 break;
 
@@ -6866,6 +6857,21 @@ final class GameEngine
             return [$state, []];
         }
 
+        $path = Board::shortestPath($golemCell, $targetCell, $state->board, $state->wallKeys());
+
+        // Focused Glyph: "When the Golem 🦶, it always prefers to move
+        // toward the Wanderer with the most Health, regardless of what
+        // the Golem Card says." Only redirects movement; who the card
+        // then affects still follows its own text. Falls back to the
+        // card's own target if that Wanderer can't be reached (Walls).
+        if (in_array('focused', $state->golem['glyphs'], true)) {
+            $preferred = self::mostHpWanderer($state);
+
+            if ($preferred !== null) {
+                $path = Board::shortestPath($golemCell, $state->wanderers[$preferred]['cell'], $state->board, $state->wallKeys()) ?? $path;
+            }
+        }
+
         // Movement Glyphs: Mobile (+1🦶), Relentless (+2🦶), Chained
         // (-3🦶), Contemplative (-1🦶) — all modify the Golem's own
         // step budget for every move it makes, floored at 0.
@@ -6884,8 +6890,6 @@ final class GameEngine
         }
         $maxSteps = max(0, $maxSteps);
 
-        $path = Board::shortestPath($golemCell, $targetCell, $state->board, $state->wallKeys());
-
         if ($path === null || $path === []) {
             return [$state, []];
         }
@@ -6902,7 +6906,8 @@ final class GameEngine
         $events = [['type' => 'golem_moved', 'role_key' => null, 'payload' => ['to' => $destination]]];
 
         // Destructive Glyph: "When the Golem moves into a space
-        // containing Infrastructure, it destroys it immediately."
+        // containing Infrastructure, it returns that infrastructure to
+        // the game box" — out of the game, not back to the Emperor's pool.
         // Checked against the final destination only — Golem movement
         // is already modeled as one atomic jump (a single golem_moved
         // event), not per-step, elsewhere in this engine.
@@ -6911,15 +6916,13 @@ final class GameEngine
             $infrastructure = $state->board[$destinationKey]['infrastructure'];
 
             if ($infrastructure !== []) {
-                $pool = $state->infrastructurePool;
                 foreach ($infrastructure as $type) {
-                    $pool[$type]++;
                     $events[] = ['type' => 'infrastructure_removed', 'role_key' => null, 'payload' => ['cell' => $destination, 'infrastructure_type' => $type]];
                 }
 
                 $board = $state->board;
                 $board[$destinationKey] = [...$board[$destinationKey], 'infrastructure' => []];
-                $state = $state->with(['board' => $board, 'infrastructurePool' => $pool]);
+                $state = $state->with(['board' => $board]);
             }
         }
 
@@ -7300,7 +7303,7 @@ final class GameEngine
                 $count += count(array_filter($neighborEntry['infrastructure'], fn (string $i) => $i === 'monolith_shard'));
             }
 
-            [$state, $damageEvents] = self::applyDamage($state, $role, $count, true);
+            [$state, $damageEvents] = self::applyDamage($state, $role, $count, true, true);
             $events = [...$events, ...$damageEvents];
         }
 
@@ -7310,7 +7313,8 @@ final class GameEngine
     /**
      * Quake: 🦶2 to the nearest Road. All Wanderers on any Road-bearing
      * space lose 2 Health. Return all Infrastructure from the targeted
-     * Road's space to the Emperor's pool.
+     * Road's space to the game box (out of the game, not back to the
+     * Emperor's pool).
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
@@ -7332,7 +7336,7 @@ final class GameEngine
                     continue;
                 }
 
-                [$state, $damageEvents] = self::applyDamage($state, $role, 2, true);
+                [$state, $damageEvents] = self::applyDamage($state, $role, 2, true, true);
                 $events = [...$events, ...$damageEvents];
             }
         }
@@ -7340,19 +7344,104 @@ final class GameEngine
         if ($target !== null) {
             $targetKey = Board::key($target);
             $entry = $state->board[$targetKey];
-            $pool = $state->infrastructurePool;
 
             foreach ($entry['infrastructure'] as $infrastructureType) {
-                $pool[$infrastructureType] = ($pool[$infrastructureType] ?? 0) + 1;
+                $events[] = ['type' => 'infrastructure_removed', 'role_key' => null, 'payload' => ['cell' => $target, 'infrastructure_type' => $infrastructureType]];
             }
 
             $board = $state->board;
             $board[$targetKey] = [...$entry, 'infrastructure' => []];
-            $state = $state->with(['board' => $board, 'infrastructurePool' => $pool]);
-            $events[] = ['type' => 'infrastructure_returned', 'role_key' => null, 'payload' => ['cell' => $target]];
+            $state = $state->with(['board' => $board]);
         }
 
         return [$state, $events];
+    }
+
+    /**
+     * Whether every token of an Infrastructure type is on the board. Not
+     * the same as an empty pool: tokens can also have left the game.
+     */
+    private static function allInPlay(GameState $state, string $type): bool
+    {
+        $onBoard = count(array_filter(
+            $state->board,
+            fn (array $entry) => in_array($type, $entry['infrastructure'], true),
+        ));
+
+        return $onBoard >= GameSetup::INFRASTRUCTURE_COUNTS[$type];
+    }
+
+    /**
+     * Road: "If a Golem card or Location causes a Wanderer to move, they
+     * may take advantage of Roads as usual." Given the spaces a forced
+     * move can land on, adds every further space reachable from them
+     * along connected Roads.
+     *
+     * @param  list<array{0: int, 1: int}>  $landings
+     * @return list<array{0: int, 1: int}> $landings first, in their original order
+     */
+    private static function withRoadContinuations(GameState $state, string $role, array $landings): array
+    {
+        $options = [];
+        foreach ($landings as $landing) {
+            $options[Board::key($landing)] = $landing;
+        }
+
+        if (in_array('earthquake', $state->golem['glyphs'], true)) {
+            return array_values($options);
+        }
+
+        $golemBarred = $state->golem['cell'] !== null && in_array('barricading', $state->golem['glyphs'], true)
+            ? Board::key($state->golem['cell'])
+            : null;
+        $queue = array_values($options);
+
+        while ($queue !== []) {
+            $from = array_shift($queue);
+
+            if (! in_array('road', $state->board[Board::key($from)]['infrastructure'], true)) {
+                continue;
+            }
+
+            foreach (Board::occupiedNeighbors($from, $state->board) as $next) {
+                $nextKey = Board::key($next);
+
+                if (isset($options[$nextKey])
+                    || $nextKey === $golemBarred
+                    || ! in_array('road', $state->board[$nextKey]['infrastructure'], true)
+                    || self::entryBlocked($state, $role, $next)
+                    || ($state->board[$nextKey]['location_key'] === 'exile' && $state->wanderers[$role]['shame'] < 3)) {
+                    continue;
+                }
+
+                $options[$nextKey] = $next;
+                $queue[] = $next;
+            }
+        }
+
+        return array_values($options);
+    }
+
+    /**
+     * Where a Wanderer can end up when Roar sends them 1 space away:
+     * any neighboring space, or further along a Road from there. Roads
+     * can't bring them back to where they started or to the Golem.
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function roarOptions(GameState $state, string $role): array
+    {
+        $cell = $state->wanderers[$role]['cell'];
+        $neighbors = array_values(array_filter(
+            Board::occupiedNeighbors($cell, $state->board),
+            fn (array $option) => ! self::entryBlocked($state, $role, $option),
+        ));
+
+        return array_values(array_filter(
+            self::withRoadContinuations($state, $role, $neighbors),
+            fn (array $option) => in_array($option, $neighbors, true)
+                || ($option !== $cell && $option !== $state->golem['cell']),
+        ));
     }
 
     /**
@@ -7385,18 +7474,15 @@ final class GameEngine
         // Only roles with at least one valid space to flee to have a
         // real choice to make — everyone else (fully boxed in by
         // Catacombs/no neighbors) just doesn't move, same as before.
-        $awaiting = array_values(array_filter(
-            $affectedRoles,
-            function (string $role) use ($state) {
-                foreach (Board::occupiedNeighbors($state->wanderers[$role]['cell'], $state->board) as $option) {
-                    if (! self::entryBlocked($state, $role, $option)) {
-                        return true;
-                    }
-                }
+        $options = [];
+        foreach ($affectedRoles as $role) {
+            $roleOptions = self::roarOptions($state, $role);
 
-                return false;
+            if ($roleOptions !== []) {
+                $options[$role] = $roleOptions;
             }
-        ));
+        }
+        $awaiting = array_keys($options);
 
         if ($allowPause) {
             if ($awaiting !== []) {
@@ -7404,6 +7490,7 @@ final class GameEngine
                     'type' => 'move_direction',
                     'card_key' => 'roar',
                     'awaiting' => $awaiting,
+                    'options' => $options,
                     'remaining_cards' => 0,
                 ]]);
             }
@@ -7416,11 +7503,7 @@ final class GameEngine
             $best = null;
             $bestDistance = -1;
 
-            foreach (Board::occupiedNeighbors($cell, $state->board) as $option) {
-                if (self::entryBlocked($state, $role, $option)) {
-                    continue;
-                }
-
+            foreach ($options[$role] as $option) {
                 $distance = $golemCell === null ? 0 : (Board::distance($golemCell, $option, $state->board) ?? 0);
 
                 if ($distance > $bestDistance) {
@@ -7495,10 +7578,10 @@ final class GameEngine
     }
 
     /**
-     * Siege: 🦶2 to be adjacent to the nearest Wall; all Wanderers
-     * adjacent to that Wall lose 4 Health. The Golem can never stand on
-     * a Walled space, so "nearest Wall" is resolved as the nearest
-     * occupied, non-Walled neighbor of any Wall.
+     * Siege: "All Wanderers on or adjacent to that Walls lose 4 Health."
+     * "That Walls" is read as the one nearest the Golem, which no longer
+     * moves. The Golem can't enter Walls, so nearest is measured to the
+     * closest space beside them.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
@@ -7511,7 +7594,6 @@ final class GameEngine
         }
 
         $bestWall = null;
-        $bestApproach = null;
         $bestDistance = null;
 
         foreach ($state->wallKeys() as $wallKey) {
@@ -7527,20 +7609,14 @@ final class GameEngine
                 if ($bestDistance === null || $distance < $bestDistance) {
                     $bestDistance = $distance;
                     $bestWall = $wallCell;
-                    $bestApproach = $approach;
                 }
             }
         }
 
         $events = [];
 
-        if ($bestApproach !== null) {
-            [$state, $e] = self::golemMoveTowardCell($state, $bestApproach, 2);
-            $events = [...$events, ...$e];
-        }
-
         if ($bestWall !== null) {
-            [$state, $damageEvents] = self::damageWanderersAt($state, Board::occupiedNeighbors($bestWall, $state->board), 4, true);
+            [$state, $damageEvents] = self::damageWanderersAt($state, [$bestWall, ...Board::occupiedNeighbors($bestWall, $state->board)], 4, true, true);
             $events = [...$events, ...$damageEvents];
         }
 
@@ -7549,11 +7625,14 @@ final class GameEngine
 
     /**
      * Summoning Roar: all Wanderers 🦶2 toward the Golem's space, then
-     * 👊3 to whoever ends up sharing it.
+     * 👊3 to whoever ends up sharing it. With $allowPause (the Golem's
+     * own phase), a Wanderer who can use Roads on the way picks where
+     * they end up; the 👊 waits for that in finishSummoningRoar().
+     * Without it, nobody takes the optional Road movement.
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
-    private static function golemSummoningRoar(GameState $state): array
+    private static function golemSummoningRoar(GameState $state, bool $allowPause = false): array
     {
         $golemCell = $state->golem['cell'];
 
@@ -7562,6 +7641,7 @@ final class GameEngine
         }
 
         $events = [];
+        $choices = [];
 
         foreach (self::activeWanderers($state) as $role => $cell) {
             $path = Board::shortestPath($cell, $golemCell, $state->board);
@@ -7577,6 +7657,16 @@ final class GameEngine
                 continue;
             }
 
+            if ($allowPause) {
+                $options = self::summoningRoarOptions($state, $role, $golemCell, $steps[0], $destination);
+
+                if (count($options) > 1) {
+                    $choices[$role] = $options;
+
+                    continue;
+                }
+            }
+
             $state = $state->with(['wanderers' => $state->wanderersWith($role, ['cell' => $destination])]);
             $events[] = ['type' => 'wanderer_moved', 'role_key' => $role, 'payload' => ['to' => $destination, 'forced' => true]];
 
@@ -7584,8 +7674,78 @@ final class GameEngine
             $events = [...$events, ...$e];
         }
 
+        if ($choices !== []) {
+            return [$state->with(['pendingGolemCardChoice' => [
+                'type' => 'move_direction',
+                'card_key' => 'summoning-roar',
+                'awaiting' => array_keys($choices),
+                'options' => $choices,
+                'remaining_cards' => 0,
+            ]]), $events];
+        }
+
         [$state, $damageEvents] = self::damageWanderersAt($state, [$golemCell], 3, true);
         $events = [...$events, ...$damageEvents];
+
+        return [$state, $events];
+    }
+
+    /**
+     * Every space a Wanderer can end Summoning Roar's 🦶2 on: the plain
+     * 2 steps first, then wherever Roads let them continue to after
+     * either step.
+     *
+     * @param  array{0: int, 1: int}  $golemCell
+     * @param  array{0: int, 1: int}  $firstStep
+     * @param  array{0: int, 1: int}  $destination
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function summoningRoarOptions(GameState $state, string $role, array $golemCell, array $firstStep, array $destination): array
+    {
+        $landings = [$destination];
+
+        foreach (self::withRoadContinuations($state, $role, [$firstStep]) as $afterFirst) {
+            $path = Board::shortestPath($afterFirst, $golemCell, $state->board);
+            $landing = $path[0] ?? $afterFirst;
+
+            if (! in_array($landing, $landings, true) && ! self::entryBlocked($state, $role, $landing)) {
+                $landings[] = $landing;
+            }
+        }
+
+        return self::withRoadContinuations($state, $role, $landings);
+    }
+
+    /**
+     * The rest of Summoning Roar once everyone has chosen where they
+     * move: its 👊3, plus everything that normally happens right after a
+     * 👊 card resolves but had to wait for that damage.
+     *
+     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
+     */
+    private static function finishSummoningRoar(GameState $state): array
+    {
+        $hpBefore = array_map(fn (array $w) => $w['hp'], $state->wanderers);
+        $golemCell = $state->golem['cell'];
+        $events = [];
+
+        if ($golemCell !== null) {
+            [$state, $events] = self::damageWanderersAt($state, [$golemCell], 3, true);
+        }
+
+        [$state, $e] = self::maybeTuckAtDefendersGuild($state, 'summoning-roar', $hpBefore);
+        $events = [...$events, ...$e];
+        $state = $state->with(['golem' => $state->golemWith(['active_attack_reduction' => 0])]);
+
+        [$state, $e] = self::applyForgivingHeal($state);
+        $events = [...$events, ...$e];
+
+        // Adaptive compares against the Health each Wanderer had when
+        // the card was played; nothing else can change it while the
+        // choice is pending.
+        if (in_array('adaptive', $state->golem['glyphs'], true)) {
+            $state = self::applyAdaptive($state, 'summoning-roar', $hpBefore);
+        }
 
         return [$state, $events];
     }
@@ -7644,64 +7804,6 @@ final class GameEngine
     }
 
     /**
-     * Whirlwind: "Pick up all infrastructure tokens. Shuffle them, and
-     * redistribute them at random. Ensure no space has two of the same
-     * token as usual." Flattens every currently-placed token (any mix
-     * of monolith_shard/fruit_tree/walls) off the whole board, shuffles
-     * both the tokens and the candidate cells, then deals tokens back
-     * out one at a time — skipping a cell that would end up with two
-     * of the same type, same uniqueness Build/Divine aura already
-     * enforce. A token that can't legally land anywhere (more of one
-     * type than there are eligible cells left) returns to
-     * infrastructurePool rather than vanishing.
-     *
-     * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
-     */
-    private static function golemWhirlwind(GameState $state): array
-    {
-        $tokens = [];
-        $board = $state->board;
-
-        foreach ($board as $key => $entry) {
-            foreach ($entry['infrastructure'] as $type) {
-                $tokens[] = $type;
-            }
-
-            $board[$key] = [...$entry, 'infrastructure' => []];
-        }
-
-        if ($tokens === []) {
-            return [$state, []];
-        }
-
-        shuffle($tokens);
-        $cellKeys = array_keys($board);
-        shuffle($cellKeys);
-
-        $pool = $state->infrastructurePool;
-
-        foreach ($tokens as $type) {
-            $placed = false;
-
-            foreach ($cellKeys as $key) {
-                if (! in_array($type, $board[$key]['infrastructure'], true)) {
-                    $board[$key] = [...$board[$key], 'infrastructure' => [...$board[$key]['infrastructure'], $type]];
-                    $placed = true;
-                    break;
-                }
-            }
-
-            if (! $placed) {
-                $pool[$type] = ($pool[$type] ?? 0) + 1;
-            }
-        }
-
-        $state = $state->with(['board' => $board, 'infrastructurePool' => $pool]);
-
-        return [$state, [['type' => 'infrastructure_redistributed', 'role_key' => null, 'payload' => []]]];
-    }
-
-    /**
      * Torrential rains: "Trash all 🔥 Relics equipped by Wanderers."
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
@@ -7745,7 +7847,7 @@ final class GameEngine
                 continue;
             }
 
-            [$state, $damageEvents] = self::applyDamage($state, $role, 5, true);
+            [$state, $damageEvents] = self::applyDamage($state, $role, 5, true, true);
             $events = [...$events, ...$damageEvents];
 
             [$state, $burnEvents] = self::applyBurn($state, $role);
@@ -7836,7 +7938,7 @@ final class GameEngine
         $events = [];
 
         foreach (self::activeWanderers($state) as $role => $cell) {
-            [$state, $damageEvents] = self::applyDamage($state, $role, $damage, true);
+            [$state, $damageEvents] = self::applyDamage($state, $role, $damage, true, true);
             $events = [...$events, ...$damageEvents];
         }
 
@@ -7863,7 +7965,7 @@ final class GameEngine
             }
 
             foreach ($roles as $role) {
-                [$state, $damageEvents] = self::applyDamage($state, $role, $damage, true);
+                [$state, $damageEvents] = self::applyDamage($state, $role, $damage, true, true);
                 $events = [...$events, ...$damageEvents];
             }
         }
@@ -7907,7 +8009,7 @@ final class GameEngine
      * @param  list<array{0: int, 1: int}>  $cells
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
-    private static function damageWanderersAt(GameState $state, array $cells, int $damage, bool $isGolemAttack = false): array
+    private static function damageWanderersAt(GameState $state, array $cells, int $damage, bool $isGolemAttack = false, bool $isHealthLoss = false): array
     {
         $cellKeys = array_map(Board::key(...), $cells);
         $events = [];
@@ -7917,7 +8019,7 @@ final class GameEngine
                 continue;
             }
 
-            [$state, $damageEvents] = self::applyDamage($state, $role, $damage, $isGolemAttack);
+            [$state, $damageEvents] = self::applyDamage($state, $role, $damage, $isGolemAttack, $isHealthLoss);
             $events = [...$events, ...$damageEvents];
         }
 
@@ -7931,6 +8033,8 @@ final class GameEngine
      * 2" save. $isGolemAttack additionally triggers every passive
      * Relic keyed off "when/after the Golem 👊 you" specifically (not
      * damage from any other source, like a Wanderer's own Relic).
+     * $isHealthLoss marks a Golem card whose text says "lose Health"
+     * rather than 👊; only Ephemeral protection tells the two apart.
      * Emits its own 'wanderer_damaged' event using the actual Health
      * lost (not the raw $damage parameter — see the comment at its
      * construction below) unless the attack turned into a heal instead
@@ -7941,7 +8045,7 @@ final class GameEngine
      *
      * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
      */
-    private static function applyDamage(GameState $state, string $role, int $damage, bool $isGolemAttack = false): array
+    private static function applyDamage(GameState $state, string $role, int $damage, bool $isGolemAttack = false, bool $isHealthLoss = false): array
     {
         $equipped = $state->wanderers[$role]['equipped'];
 
@@ -7990,10 +8094,11 @@ final class GameEngine
         }
 
         // Ephemeral protection: "If you are on a space with a Monolith
-        // Shard and the Golem attacks you: you may choose lose 0 Health,
+        // Shard and the Golem 👊 you: you may choose lose 0 Health,
         // trash this, trash the Monolith shard, and gain 📜." Always
-        // taken — strictly better than taking the hit.
-        if ($isGolemAttack && in_array('ephemeral-protection', $equipped, true) && $cell !== null && self::hasMonolithShardFor($state, $role, $cell)) {
+        // taken — strictly better than taking the hit. Golem cards that
+        // make Wanderers lose Health without a 👊 don't trigger it.
+        if ($isGolemAttack && ! $isHealthLoss && in_array('ephemeral-protection', $equipped, true) && $cell !== null && self::hasMonolithShardFor($state, $role, $cell)) {
             $state = self::trashEquippedRelic($state, $role, 'ephemeral-protection');
             $events[] = ['type' => 'relic_trashed', 'role_key' => $role, 'payload' => ['relic_key' => 'ephemeral-protection']];
 
@@ -8074,9 +8179,10 @@ final class GameEngine
             }
         }
 
-        // Garbage barricade: "When the Golem attacks Wanderers in this
-        // space, reduce damage by 1 for every 2 Relics tucked here."
-        if ($isGolemAttack && $cell !== null && $state->board[Board::key($cell)]['location_key'] === 'garbage-barricade') {
+        // Garbage barricade: "Reduce all incoming damage by 1 on this
+        // space for every 2 Relics tucked here." Any source, not only
+        // the Golem.
+        if ($cell !== null && $state->board[Board::key($cell)]['location_key'] === 'garbage-barricade') {
             $barricadeReduction = intdiv(count($state->board[Board::key($cell)]['tucked']), 2);
 
             if ($barricadeReduction > 0) {
@@ -8376,15 +8482,6 @@ final class GameEngine
 
     private static function extremeWanderer(GameState $state, \Closure $isBetter): ?string
     {
-        // Focused Glyph: "The Golem can only ever target the Wanderer
-        // with the most Health. All other Wanderers are effectively
-        // invisible to it." Overrides nearest/farthest targeting
-        // outright — every card that would otherwise pick by distance
-        // picks by Health instead.
-        if (in_array('focused', $state->golem['glyphs'], true)) {
-            return self::mostHpWanderer($state);
-        }
-
         $golemCell = $state->golem['cell'];
 
         if ($golemCell === null) {
@@ -8437,10 +8534,6 @@ final class GameEngine
 
     private static function leastHpWanderer(GameState $state): ?string
     {
-        if (in_array('focused', $state->golem['glyphs'], true)) {
-            return self::mostHpWanderer($state);
-        }
-
         $best = null;
         $bestHp = null;
 

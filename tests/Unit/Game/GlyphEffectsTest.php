@@ -199,19 +199,28 @@ test('Empathetic reduces the Golem\'s cards played per turn by Wanderers on its 
     expect($state->golemCardsPerTurn())->toBe(0); // base 1 - 2 Wanderers present
 });
 
-test('Focused redirects nearest/farthest/least-HP targeting to the highest-HP Wanderer', function () {
+test('Focused moves the Golem toward the highest-HP Wanderer whatever the card says, but changes nothing else', function (string $card) {
     $state = startedGame();
-    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['hp' => 5])]);
-    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['hp' => 15])]);
+    $board = array_map(fn (array $entry) => [...$entry, 'infrastructure' => []], $state->board);
+    $board['0,0']['infrastructure'] = ['road', 'monolith_shard'];
+    $state = $state->with(['board' => $board]);
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['hp' => 5, 'cell' => [0, 0], 'shame' => 2])]);
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['hp' => 15, 'cell' => [2, 0]])]);
     $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['focused']])]);
 
-    $nearest = new ReflectionMethod(GameEngine::class, 'nearestWanderer');
-    $nearest->setAccessible(true);
-    $leastHp = new ReflectionMethod(GameEngine::class, 'leastHpWanderer');
-    $leastHp->setAccessible(true);
+    [$state] = (new ReflectionMethod(GameEngine::class, 'resolveGolemCard'))->invoke(null, $state, $card);
 
-    expect($nearest->invoke(null, $state))->toBe('wanderer_b') // highest HP, not nearest
-        ->and($leastHp->invoke(null, $state))->toBe('wanderer_b'); // highest HP, not least
+    expect($state->golem['cell'])->toBe([2, 0]);
+})->with(['charge', 'stalk', 'public-lashings', 'quake', 'shard-devourer', 'targeted-attack']);
+
+test('Focused does not change who a card affects', function () {
+    $state = startedGame();
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['hp' => 5])]);
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['hp' => 15, 'cell' => [2, 0]])]);
+    $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['focused']])]);
+
+    expect((new ReflectionMethod(GameEngine::class, 'nearestWanderer'))->invoke(null, $state))->toBe('wanderer_a')
+        ->and((new ReflectionMethod(GameEngine::class, 'leastHpWanderer'))->invoke(null, $state))->toBe('wanderer_a');
 });
 
 test('Barricading blocks a Wanderer from moving onto the Golem\'s space', function () {
@@ -226,7 +235,7 @@ test('Barricading blocks a Wanderer from moving onto the Golem\'s space', functi
         ->toThrow(InvalidMoveException::class, 'Barricading');
 });
 
-test('Destructive destroys Infrastructure the Golem moves onto, returning it to the pool', function () {
+test('Destructive takes Infrastructure the Golem moves onto out of the game', function () {
     $state = startedGame();
     $board = $state->board;
     $board['2,0'] = [...$board['2,0'], 'infrastructure' => ['road', 'monolith_shard']];
@@ -241,8 +250,8 @@ test('Destructive destroys Infrastructure the Golem moves onto, returning it to 
 
     expect($state->golem['cell'])->toBe([2, 0])
         ->and($state->board['2,0']['infrastructure'])->toBe([])
-        ->and($state->infrastructurePool['road'])->toBe($roadPoolBefore + 1)
-        ->and($state->infrastructurePool['monolith_shard'])->toBe($shardPoolBefore + 1)
+        ->and($state->infrastructurePool['road'])->toBe($roadPoolBefore)
+        ->and($state->infrastructurePool['monolith_shard'])->toBe($shardPoolBefore)
         ->and(collect($events)->pluck('type'))->toContain('infrastructure_removed');
 });
 

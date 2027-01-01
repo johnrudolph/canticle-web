@@ -87,7 +87,7 @@
         "key": "quake",
         "print": false,
         "name": "Quake",
-        "action": "🦶2 to the nearest Road. All Wanderers on spaces that contain Roads lose 2 Health. Return all infrastructure from that space back to the Emperor's infrastructure pool."
+        "action": "🦶2 to the nearest Road. All Wanderers on spaces that contain Roads lose 2 Health. Return all infrastructure from that space back to the game box."
     },
     {
         "key": "roar",
@@ -135,7 +135,7 @@
         "key": "siege",
         "print": false,
         "name": "Siege",
-        "action": "🦶2 to be adjacent to the nearest wall. All Wanderers adjacent to that wall lose 4 Health."
+        "action": "All Wanderers on or adjacent to that Walls lose 4 Health."
     },
     {
         "key": "spew",
@@ -178,12 +178,6 @@
         "print": true,
         "name": "Rage against time",
         "action": "👊X to all Wanderers in the Golem's space, where X = the current 📜 level."
-    },
-    {
-        "key": "whirlwind",
-        "print": true,
-        "name": "Whirlwind",
-        "action": "Pick up all infrastructure tokens. Shuffle them, and redistribute them at random. Ensure no space has two of the same token as usual."
     },
     {
         "key": "dark-swell",

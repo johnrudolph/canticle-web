@@ -223,7 +223,7 @@ test('inscribe-11 is rejected outright if any Wanderer is elsewhere, without spe
         ->toThrow(InvalidMoveException::class, 'Inscribe requires');
 });
 
-test('inscribe-12 requires the Golem\'s space and every Wanderer 2+ apart, adds a 🤝 Glyph, gains 📜, and does not trash', function () {
+test('inscribe-12 requires the Golem\'s space and every Wanderer 2+ apart, adds a 🤝 Glyph, gains 📜, and trashes itself', function () {
     $state = startedGame();
     // Extend the board past the starting 6 cells so a Wanderer can
     // actually be 2 hops from the hub — every starting cell is directly
@@ -238,8 +238,8 @@ test('inscribe-12 requires the Golem\'s space and every Wanderer 2+ apart, adds 
 
     expect(GlyphCatalog::find($state->golem['glyphs'][0])->type)->toBe('🤝')
         ->and($state->prophecy)->toBe($prophecyBefore + 1)
-        ->and($state->wanderers['wanderer_a']['equipped']['hand_left'])->toBe('inscribe-12')
-        ->and(collect($events)->pluck('type'))->not->toContain('relic_trashed');
+        ->and($state->wanderers['wanderer_a']['equipped']['hand_left'])->toBeNull()
+        ->and(collect($events)->pluck('type'))->toContain('relic_trashed');
 });
 
 test('inscribe-12 is rejected outright if Wanderers are within 2 spaces of each other, without spending the action', function () {

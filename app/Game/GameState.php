@@ -103,7 +103,7 @@ final readonly class GameState
      * @param  list<string>  $trashedRelics
      * @param  list<array{cell: array{0: int, 1: int}, type: string}>  $infrastructurePlacedThisTurnLog
      * @param  array{0: int, 1: int}|null  $locationJustBuiltCell
-     * @param  array{type: string, card_key: string, awaiting: list<string>, remaining_cards: int}|null  $pendingGolemCardChoice
+     * @param  array{type: string, card_key: string, awaiting: list<string>, options?: array<string, list<array{0: int, 1: int}>>, remaining_cards: int}|null  $pendingGolemCardChoice
      * @param  list<array{role: string, token: string}>  $pendingStatusTokenChoices
      * @param  array{awaiting: list<string>}|null  $pendingRushOfCompanionship
      * @param  list<string>  $formerEmperorRoles
@@ -137,7 +137,7 @@ final readonly class GameState
         public ?string $pendingRiftInTime = null, // Rift in time's "choose a face-up Glyph to replace" choice — same can't-supply-it-in-the-same-move problem as Invigoration; resolved via resolve_rift_in_time
         public ?string $pendingEpiphany = null, // Epiphany's "choose another Location to search as if you were there" choice — same problem again; resolved via resolve_epiphany
         public ?string $pendingGolemLog = null, // Golem log's "look at the top 3 cards, then tuck one" choice — same problem again; resolved via resolve_golem_log
-        public ?array $pendingGolemCardChoice = null, // Fire storm/Roar/Sacrifice of Possessions force each affected Wanderer to choose something mid-Golem-phase; {type: 'trash_relic'|'move_direction', card_key: string, awaiting: list<string>, remaining_cards: int} — pauses the whole Golem phase (and the round) until everyone in `awaiting` has responded via resolve_golem_card_choice
+        public ?array $pendingGolemCardChoice = null, // Fire storm/Roar/Sacrifice of Possessions force each affected Wanderer to choose something mid-Golem-phase; {type: 'trash_relic'|'move_direction', card_key: string, awaiting: list<string>, options?: array<string, list<array{0: int, 1: int}>>, remaining_cards: int} — pauses the whole Golem phase (and the round) until everyone in `awaiting` has responded via resolve_golem_card_choice
         public array $pendingStatusTokenChoices = [], // Burn tokens go into an equip slot (Shame has its own zone on the mat) — rules.md confirms the affected Wanderer picks which, so when 2+ slots are empty this queues {role, token} instead of auto-picking the first one, resolved one at a time via resolve_status_token_choice. Unlike pendingGolemCardChoice, this does NOT pause the Golem phase mid-resolution (see applyStatusToken) — only blocks any further move once the whole apply() call returns, so a same-phase effect that reads the Wanderer's Shame count before they've actually chosen a slot (Legalistic Glyph, Whip of Justice, etc.) can undercount; accepted as the same category of simplification as everything else in GameEngine with "no mid-phase interactive decision point built yet."
         public ?array $pendingRushOfCompanionship = null, // A rush of companionship's "All Wanderers may move to spaces with other Wanderers" choice — {awaiting: list<string>} of every active Wanderer who hasn't yet moved-or-skipped; the heal resolves once the list is empty, via resolve_rush_of_companionship
         public array $formerEmperorRoles = [], // Emperor's Timepiece: "You are now the Emperor, and they are now a Wanderer." GameState has no notion of *which human* controls a role (that's GameRole, outside this engine entirely — see relicEmperorsTimepiece's own docblock), but it can track the role-level fact that a Wanderer role_key swapped into the Emperor's seat: every $actorRole that ever triggers that swap is appended here, forever, regardless of any later swap. Paradox rift reads this to answer "are you the former Emperor" without needing to know who's actually sitting in the seat right now.
@@ -322,6 +322,7 @@ final readonly class GameState
                 'type' => $this->pendingGolemCardChoice['type'],
                 'card_key' => $this->pendingGolemCardChoice['card_key'],
                 'awaiting' => $this->pendingGolemCardChoice['awaiting'],
+                'options' => $this->pendingGolemCardChoice['options'] ?? null,
             ],
             'pending_status_token_choices' => $this->pendingStatusTokenChoices,
             'pending_rush_of_companionship' => $this->pendingRushOfCompanionship,
