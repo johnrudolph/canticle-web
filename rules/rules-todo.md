@@ -12,8 +12,12 @@ they're resolved and fold the resolution into my own understanding instead
   turn. Engine follows End of Turn.
 - End of Turn has the Golem play 1-2 cards after each Wanderer's turn, while
   the Golem phase section, the Gameplay intro and both Golem-player rules
-  still describe one Golem phase per round. Not implemented until it's clear
-  whether the new cards replace that phase.
+  still describe one Golem phase per round. Engine treats End of Turn as a
+  full replacement for that phase.
+- Penitent, Lilted and Empathetic take whole cards off a Golem turn that is
+  now only 1-2 cards long, so one of them can cancel it outright.
+- Paradoxical ("its first card of the Golem Phase"): engine reads this as the
+  Golem's first card of the round, so it still pays out once per round.
 - Builder's gloves ("during the Emperor's phase, the Emperor may play +1") and
   Productive ("plays 3 Infrastructure during their phase") are worded around a
   step the Emperor's phase no longer has. Engine reads them literally: 1 and 3

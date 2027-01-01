@@ -11,7 +11,7 @@ use App\Game\InvalidMoveException;
 // Location so ordinary movement in other tests stays deterministic.
 
 test('Medicinal herb garden heals 5 when a Wanderer ends their turn there', function () {
-    $state = startedGame();
+    $state = startedGame()->with(['golemSkipped' => true]); // isolate from the Golem's own end-of-turn card
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'medicinal-herb-garden'];
     $state = $state->with(['board' => $board]);
@@ -25,7 +25,7 @@ test('Medicinal herb garden heals 5 when a Wanderer ends their turn there', func
 });
 
 test('Medicinal herb garden does not heal a Wanderer who ends their turn elsewhere', function () {
-    $state = startedGame();
+    $state = startedGame()->with(['golemSkipped' => true]); // isolate from the Golem's own end-of-turn card
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'artists-hovel'];
     $state = $state->with(['board' => $board]);

@@ -131,16 +131,18 @@ function resolveAnyPendingGolemCardChoice(GameState $state): GameState
 }
 
 /**
- * Ends a Wanderer's turn and plays out the Emperor's end-of-turn
+ * Ends a Wanderer's turn, answers anything the Golem's end-of-turn cards
+ * ask, and plays out the Emperor's end-of-turn
  * placement (normally a Road on the first space, which no test relying on
- * this helper cares about), so the game moves on to the next Wanderer or the
- * Golem phase. Returns both moves' events.
+ * this helper cares about), so the game moves on to the next Wanderer or
+ * the next round. Returns both moves' events.
  *
  * @return array{0: GameState, 1: list<array{type: string, role_key: ?string, payload: array<string, mixed>}>}
  */
 function endWandererTurn(GameState $state, string $role): array
 {
     [$state, $events] = GameEngine::apply($state, $role, ['type' => 'end_wanderer_turn']);
+    $state = resolveAnyPendingGolemCardChoice($state);
 
     if ($state->phase === 'infrastructure') {
         // A whole game needs more tokens than there are Roads.
@@ -175,10 +177,10 @@ function withInfrastructure(GameState $state, string $type, array $cell): GameSt
     ]);
 }
 
-/** A game where wanderer_a has just ended their turn. */
+/** A game where wanderer_a has just ended their turn (with no Golem cards in the way). */
 function awaitingInfrastructure(): GameState
 {
-    [$state] = GameEngine::apply(startedGame(), 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+    [$state] = GameEngine::apply(startedGame()->with(['golemSkipped' => true]), 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
     [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
 
     return $state;
@@ -484,7 +486,7 @@ test('moving consumes one action and only the active Wanderer may move', functio
     GameEngine::apply($state, 'wanderer_b', ['type' => 'move_wanderer', 'direction' => $direction]);
 })->throws(InvalidMoveException::class, "It isn't your turn.");
 
-test('ending every Wanderer turn resolves the Golem phase and advances the round', function () {
+test('ending every Wanderer turn advances the round', function () {
     $state = startedGame();
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
@@ -508,7 +510,6 @@ test('the game finishes after round 8 with defeat (no Prophecy sources are wired
         [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
         foreach (RoleKeys::wanderers(2) as $role) {
             [$state] = endWandererTurn($state, $role);
-            $state = resolveAnyPendingGolemCardChoice($state);
         }
     }
 
@@ -661,7 +662,7 @@ test('the Emperor cannot skip the end-of-turn placement while a token is availab
 })->throws(InvalidMoveException::class, 'Place an Infrastructure token first.');
 
 test('the end-of-turn placement is skipped when nothing in the pool can be placed', function (array $pool) {
-    [$state] = GameEngine::apply(startedGame(), 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+    [$state] = GameEngine::apply(startedGame()->with(['golemSkipped' => true]), 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
     $board = array_map(fn (array $entry) => [...$entry, 'infrastructure' => ['monolith_shard']], $state->board);
     $state = $state->with(['board' => $board, 'infrastructurePool' => $pool]);
 
@@ -674,15 +675,54 @@ test('the end-of-turn placement is skipped when nothing in the pool can be place
     'only Shards, every space has one' => [['monolith_shard' => 3, 'road' => 0, 'walls' => 0, 'fruit_tree' => 0]],
 ]);
 
-test('the last Wanderer\'s placement comes before the Golem phase', function () {
-    $state = awaitingInfrastructure();
-    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'place_infrastructure', 'infrastructure_type' => 'road', 'cell' => [1, 0]]);
-    [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_infrastructure_step']);
-    [$state, $events] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
+/**
+ * wanderer_a's turn, with harmless, known cards up next for the Golem.
+ *
+ * @param  list<string>  $cards  In the order the Golem plays them.
+ */
+function wandererTurnBeforeGolemCards(array $cards, int $round = 1): GameState
+{
+    [$state] = GameEngine::apply(startedGame(), 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+    $revealed = array_map(fn (string $key) => ['key' => $key, 'tapped' => false], array_reverse($cards));
 
-    expect($state->phase)->toBe('infrastructure')
-        ->and($state->round)->toBe(1)
-        ->and(collect($events)->pluck('type'))->not->toContain('golem_card_resolved');
+    return $state->with(['round' => $round, 'golem' => $state->golemWith(['revealed' => $revealed])]);
+}
+
+test('the Golem plays at the end of each Wanderer\'s turn: 1 card, or 2 in rounds 5-8', function (int $round, int $expected) {
+    $state = wandererTurnBeforeGolemCards(['penitence', 'penitence', 'penitence', 'penitence'], $round);
+
+    foreach (RoleKeys::wanderers(2) as $role) {
+        [$state, $events] = GameEngine::apply($state, $role, ['type' => 'end_wanderer_turn']);
+
+        expect(collect($events)->where('type', 'golem_card_resolved'))->toHaveCount($expected)
+            ->and($state->phase)->toBe('infrastructure');
+
+        [$state] = GameEngine::apply($state, 'emperor', ['type' => 'place_infrastructure', 'infrastructure_type' => 'road', 'cell' => [1, 0]]);
+        [$state, $events] = GameEngine::apply($state, 'emperor', ['type' => 'end_infrastructure_step']);
+
+        // Nothing more from the Golem, including at the end of the round.
+        expect(collect($events)->pluck('type'))->not->toContain('golem_card_resolved');
+    }
+
+    expect($state->round)->toBe($round + 1);
+})->with([[1, 1], [4, 1], [5, 2], [7, 2]]);
+
+test('a choice forced by the Golem\'s end-of-turn card comes before the Emperor\'s placement', function () {
+    $state = wandererTurnBeforeGolemCards(['sacrifice-of-possessions']);
+    $equipped = [...$state->wanderers['wanderer_b']['equipped'], 'body' => 'quantum-robes'];
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['equipped' => $equipped])]);
+
+    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'end_wanderer_turn']);
+
+    expect($state->pendingGolemCardChoice)->not->toBeNull()
+        ->and($state->phase)->toBe('wanderer');
+
+    [$state] = GameEngine::apply($state, 'wanderer_b', ['type' => 'resolve_golem_card_choice', 'relic_key' => 'quantum-robes']);
+
+    expect($state->pendingGolemCardChoice)->toBeNull()
+        ->and($state->phase)->toBe('infrastructure')
+        ->and($state->activeWandererRole())->toBe('wanderer_a')
+        ->and($state->round)->toBe(1);
 });
 
 test('the Emperor places no Infrastructure in their own phase', function () {
@@ -711,7 +751,7 @@ test('undo_infrastructure_placement with nothing to undo throws', function () {
 })->throws(InvalidMoveException::class, 'Nothing to undo this turn.');
 
 test('undo_infrastructure_placement cannot reach into an earlier turn\'s placement', function () {
-    [$state] = GameEngine::apply(startedGame(), 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
+    [$state] = GameEngine::apply(startedGame()->with(['golemSkipped' => true]), 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
     [$state] = endWandererTurn($state, 'wanderer_a');
     [$state] = GameEngine::apply($state, 'wanderer_b', ['type' => 'end_wanderer_turn']);
 
