@@ -143,7 +143,19 @@ Using your basic 🦶 action, you move 1 space to any adjacent Location (Wandere
 
 ### End of Turn
 
-At the end of your turn, the Golem will play a card. If you are in Round 5-8, the Golem will play 2 cards.
+#### Golem phase
+
+Resolve the rightmost face-up Golem Card, and discard it. Move all other Golem cards to the right, then draw the next top card from the Golem Deck and add to the leftmost slot. If you are in round 5-8, do this twice. If the card is tapped (face-down) do not resolve it, and discard face-up as with any other card. If the Draw Pile is empty, shuffle the Discard pile.
+
+Other rules:
+
+- If you ever draw an action the Golem is not able to take, ignore it. For example, if the card says to enter a space the Golem cannot enter.
+- 🦶 should always take the shortest path to the nearest Wanderer. If multiple Wanderers are the same distance, the Emperor chooses. Ignore if already on a space with a Wanderer.
+- 🌿 remove one Golem Modifier. The Emperor chooses, without any discussion.
+- 👊 attacks Wanderers in the Golem’s space. Unless otherwise stated, it attacks 1 Wanderer. If there are multiple Wanderers who can be targeted, the Emperor chooses.
+- If there is ever ambiguity about which Wanderer is targeted, the rules on the Golem cards and Modifiers always take precedence. If still ambiguous, the Emperor chooses.
+
+#### Infrastructure phase
 
 Finally, the Emperor will play 1 Infrastructure Token from their Infrastructure Pool onto any valid space, if they have one.
 
@@ -157,20 +169,6 @@ Finally, the Emperor will play 1 Infrastructure Token from their Infrastructure 
 - **Burn**: When a Wanderer receives a Burn Token, they choose which Relic slot it goes into. If there was a Relic there, they drop it. They cannot equip a Relic there until the Burn is healed.
 - **Shame**: Shame Tokens have no intrinsic value, but interact with various cards. Shame Tokens are placed in the Shame Zone of the Wanderer mat.
 
-### Golem phase
-
-Resolve from right to left. The number you play is dictated by the current Round number, on the Emperor’s mat. Resolve each card immediately as it is drawn. If the card is tapped (face-down) do not resolve it, and discard face-up as with any other card. If the Draw Pile is empty, shuffle the Discard pile. If the card is a Glyph, it is added to the Glyph section below. If the Golem already has 3 face-up Glyphs, you must remove one.
-
-Various cards will "tap" a queued Golem card. This means it is face-down. When you resolve a face-down Golem card, it has no effect.
-
-Other rules:
-
-- If you ever draw an action the Golem is not able to take, ignore it. For example, if the card says to enter a space the Golem cannot enter.
-- 🦶 should always take the shortest path to the nearest Wanderer. If multiple Wanderers are the same distance, the Emperor chooses. Ignore if already on a space with a Wanderer.
-- 🌿 remove one Golem Modifier. The Emperor chooses, without any discussion.
-- 👊 attacks Wanderers in the Golem’s space. Unless otherwise stated, it attacks 1 Wanderer. If there are multiple Wanderers who can be targeted, the Emperor chooses.
-- If there is ever ambiguity about which Wanderer is targeted, the rules on the Golem cards and Modifiers always take precedence. If still ambiguous, the Emperor chooses.
-
 # Game end
 
 At the end of the 8th round, count your prophesy. If you reach 12 prophesy, you win. If you reach 16 prophesy you have an elite victory.
@@ -179,7 +177,7 @@ At the end of the 8th round, count your prophesy. If you reach 12 prophesy, you 
 
 If you have 3 or more players, one of you may play as the Goelm, against the rest of the players. The game plays essentially the same, with a few key rules changes:
 
-1. On the Golem's turn, the adversary player picks up all the cards the Golem will play, and chooses which order they are played.
+1. When the Golem plays a card, the adversary may choose one of the 4 face-up Golem cards to play.
 2. Any time the Golem moves or attacks they decide where it goes and whom it attacks.
 3. If the Golem gives a Wanderer a Burn, the adversary decides which slot is Burned.
 

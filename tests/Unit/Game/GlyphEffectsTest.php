@@ -331,7 +331,7 @@ test('Double Down still doubles the next card when it is the Golem\'s only play 
     expect($state->wanderers['wanderer_a']['hp'])->toBe(5); // Pound's 5 damage, twice
 });
 
-test('Paradoxical banks its bonus once per round, after the first Wanderer\'s turn', function () {
+test('Paradoxical pays out in every Golem phase, not just the first Wanderer\'s', function () {
     $state = startedGame();
     $state = $state->with(['activeWandererIndex' => 1, 'golem' => $state->golemWith(['glyphs' => ['paradoxical'], 'revealed' => [['key' => 'penitence', 'tapped' => false]]])]);
 
@@ -339,7 +339,7 @@ test('Paradoxical banks its bonus once per round, after the first Wanderer\'s tu
     $reflection->setAccessible(true);
     [$state] = $reflection->invoke(null, $state);
 
-    expect($state->wanderers['wanderer_a']['pending_bonus_actions'])->toBe(0);
+    expect($state->wanderers['wanderer_a']['pending_bonus_actions'])->toBe(1);
 });
 
 test('Accusing gives a Wanderer 1 Shame when a Golem attack actually costs them Health', function () {

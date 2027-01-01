@@ -179,9 +179,10 @@ final readonly class GameState
     }
 
     /**
-     * Golem cards played at the end of each Wanderer's turn — rules.md:
-     * "the Golem will play a card. If you are in Round 5-8, the Golem
-     * will play 2 cards." Reduced
+     * Golem cards played in the Golem phase at the end of each
+     * Wanderer's turn — rules.md: "Resolve the rightmost face-up Golem
+     * Card, and discard it. ... If you are in round 5-8, do this
+     * twice." Reduced
      * by whichever card-count Glyphs are active:
      *
      * - Penitent: "The Golem plays 1 fewer card per Shame it has"

@@ -6228,10 +6228,9 @@ final class GameEngine
         // starts (see turnStartActions()). Split off the first card
         // specifically so this doesn't also fire for golemPlayCards()
         // calls elsewhere (Cabalist brand, Reactive, etc.) that
-        // aren't the Golem's own turn. With the Golem now playing after
-        // every Wanderer, "its first card of the Golem Phase" is read as
-        // its first of the round, so this stays once per round.
-        if (! in_array('paradoxical', $state->golem['glyphs'], true) || $count <= 0 || $state->activeWandererIndex !== 0) {
+        // aren't the Golem Phase itself. rules.md has a Golem phase at
+        // the end of every Wanderer's turn, so this pays out after each.
+        if (! in_array('paradoxical', $state->golem['glyphs'], true) || $count <= 0) {
             return self::golemPlayCards($state, $count, true);
         }
 
