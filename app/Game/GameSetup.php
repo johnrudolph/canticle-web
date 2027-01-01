@@ -9,6 +9,14 @@ use App\Game\Catalog\RelicCatalog;
 
 final class GameSetup
 {
+    /** How many of each Infrastructure token the game comes with. */
+    public const array INFRASTRUCTURE_COUNTS = [
+        'monolith_shard' => 12,
+        'road' => 10,
+        'walls' => 2,
+        'fruit_tree' => 3,
+    ];
+
     // Matches GameEngine::EMPEROR_HAND_SIZE — the hand is always 5.
     private const STARTING_HAND_SIZE = 5;
 
@@ -65,12 +73,7 @@ final class GameSetup
 
         $relicDecks = self::buildRelicDecks();
 
-        $infrastructurePool = [
-            'monolith_shard' => 12,
-            'road' => 10,
-            'walls' => 2,
-            'fruit_tree' => 3,
-        ];
+        $infrastructurePool = self::INFRASTRUCTURE_COUNTS;
 
         $board = [];
         foreach ($startingCells as $i => $cell) {

@@ -123,7 +123,7 @@
         "Print": false,
         "Name": "Focused",
         "Type": "🐾",
-        "Description": "The Golem can only ever target the Wanderer with the most Health. All other Wanderers are effectively invisible to it."
+        "Description": "When the Golem 🦶, it always prefers to move toward the Wanderer with the most Health, regardless of what the Golem Card says."
     },
     {
         "key": "mobile",
@@ -193,7 +193,7 @@
         "Print": false,
         "Name": "Destructive",
         "Type": "👺",
-        "Description": "When the Golem moves into a space containing Infrastructure, it destroys it immediately."
+        "Description": "When the Golem moves into a space containing Infrastructure, it returns that infrastructure to the game box."
     },
     {
         "key": "barricading",

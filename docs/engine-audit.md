@@ -45,7 +45,7 @@ Full list, by type, with what's missing:
 | 🎨   | Contemplative | -1🦶                                                              | `moveWanderer` step cost                                                                                                |
 | 🎨   | Lilted        | Play 1 fewer card per 🎶 Relic equipped anywhere                  | `golemCardsThisRound()`                                                                                                 |
 | 🐾   | Empathetic    | Play 1 fewer card per Wanderer on Golem's space                   | `golemCardsThisRound()`                                                                                                 |
-| 🐾   | Focused       | Golem can only ever target highest-HP Wanderer                    | `nearestWanderer`/`farthestWanderer`/`leastHpWanderer` targeting helpers                                                |
+| 🐾   | Focused       | Golem always moves toward the highest-HP Wanderer                 | `golemMoveTowardCell`                                                                                                   |
 | 👺   | Mobile        | +1🦶                                                              | movement step budget                                                                                                    |
 | 👺   | Legalistic    | +1👊 per Shame the **Wanderer** has                               | `applyDamage` (damage dealt, not taken)                                                                                 |
 | 👺   | Accusing      | Golem 👊 that costs HP → Wanderer gains Shame                     | `applyDamage`                                                                                                           |
@@ -55,7 +55,7 @@ Full list, by type, with what's missing:
 | 👺   | Tyrannical    | Wanderers cannot equip 🌿 Relics                                  | `equipRelic`                                                                                                            |
 | 👺   | Reactive      | Wanderer enters Golem's space → it plays a card                   | `moveWanderer` (Golem-space entry already checked for other things)                                                     |
 | 👺   | Adaptive      | A damaging action's card goes to bottom of draw pile, not discard | card resolution pile management                                                                                         |
-| 👺   | Destructive   | Golem moving onto Infrastructure destroys it                      | Golem move helpers (`golemMoveToward*`)                                                                                 |
+| 👺   | Destructive   | Golem moving onto Infrastructure removes it from the game         | Golem move helpers (`golemMoveToward*`)                                                                                 |
 | 👺   | Barricading   | Wanderers can't move onto Golem's space (reverse is fine)         | `moveWanderer`                                                                                                          |
 | 🤝   | Outnumbered   | -3👊 if target shares a space with another Wanderer               | `applyDamage`                                                                                                           |
 | 🤝   | Neighborly    | Ally may move in + use a free 🌿 Relic when someone loses HP      | reactive hook off `applyDamage`                                                                                         |

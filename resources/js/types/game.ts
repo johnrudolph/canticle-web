@@ -102,6 +102,8 @@ export interface GameStateDto {
         type: 'trash_relic' | 'move_direction';
         card_key: string;
         awaiting: RoleKey[];
+        /** Spaces each awaiting Wanderer may move to (move_direction only). */
+        options: Partial<Record<RoleKey, [number, number][]>> | null;
     } | null;
     /** Always 'burn_token' now — Shame no longer needs a slot choice at all (see WandererState.shame). */
     pending_status_token_choices: {

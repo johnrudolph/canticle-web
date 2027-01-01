@@ -239,29 +239,6 @@ test('Rage against time deals damage to the Golem\'s space equal to current prop
     expect($state->wanderers['wanderer_a']['hp'])->toBe(11);
 });
 
-test('Whirlwind redistributes all infrastructure tokens with no duplicate type per space', function () {
-    $state = startedGame();
-    $board = $state->board;
-    $cellKeys = array_keys($board);
-    $board[$cellKeys[0]]['infrastructure'] = ['monolith_shard'];
-    $board[$cellKeys[1]]['infrastructure'] = ['fruit_tree'];
-    $board[$cellKeys[2]]['infrastructure'] = ['walls'];
-    $state = $state->with(['board' => $board]);
-
-    $reflection = new ReflectionMethod(GameEngine::class, 'golemWhirlwind');
-    $reflection->setAccessible(true);
-    [$state] = $reflection->invoke(null, $state);
-
-    $allTokens = [];
-    foreach ($state->board as $entry) {
-        expect(count($entry['infrastructure']))->toBe(count(array_unique($entry['infrastructure'])));
-        $allTokens = [...$allTokens, ...$entry['infrastructure']];
-    }
-
-    sort($allTokens);
-    expect($allTokens)->toBe(['fruit_tree', 'monolith_shard', 'walls']);
-});
-
 test('Dark swell damages and Burns every Wanderer on a 🌑 or 🔥 space, leaves others untouched', function () {
     $state = startedGame();
     $board = $state->board;
@@ -318,7 +295,7 @@ test('Health inversion exhausts a Wanderer whose inverted HP lands on 0', functi
         ->and($state->wanderers['wanderer_a']['was_ever_exhausted'])->toBeTrue();
 });
 
-test('Garbage barricade reduces Golem attack damage by 1 per 2 Relics tucked there', function () {
+test('Garbage barricade reduces all damage by 1 per 2 Relics tucked there', function () {
     $state = startedGame();
     $board = $state->board;
     $barricadeKey = array_keys($board)[0];
@@ -331,6 +308,11 @@ test('Garbage barricade reduces Golem attack damage by 1 per 2 Relics tucked the
     [$state] = $reflection->invoke(null, $state, 'wanderer_a', 5, true);
 
     expect($state->wanderers['wanderer_a']['hp'])->toBe(11); // 15 - (5 - 1) = 11
+
+    // Not a Golem attack.
+    [$state] = $reflection->invoke(null, $state, 'wanderer_a', 5);
+
+    expect($state->wanderers['wanderer_a']['hp'])->toBe(7);
 });
 
 test('Garbage barricade awards 📜📜📜 at end of game only if no Relics remain face-up or face-down on any Location', function () {

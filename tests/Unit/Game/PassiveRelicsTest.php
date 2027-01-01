@@ -550,6 +550,24 @@ test('Ephemeral protection negates a Golem attack while on a Monolith Shard, the
         ->and(collect($events)->pluck('type'))->toContain('relic_trashed');
 });
 
+test('Ephemeral protection ignores a Golem card that takes Health without a 👊', function () {
+    $state = startedGame();
+    $board = $state->board;
+    $board['1,0'] = [...$board['1,0'], 'infrastructure' => ['monolith_shard']];
+    $state = $state->with(['board' => $board]);
+    $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'body' => 'ephemeral-protection'];
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped, 'hp' => 10])]);
+    $resolve = new ReflectionMethod(GameEngine::class, 'resolveGolemCard');
+
+    [$afterStorm] = $resolve->invoke(null, $state, 'storm');
+    [$afterSpew] = $resolve->invoke(null, $state, 'spew');
+
+    expect($afterStorm->wanderers['wanderer_a']['hp'])->toBe(8)
+        ->and($afterStorm->wanderers['wanderer_a']['equipped']['body'])->toBe('ephemeral-protection')
+        ->and($afterSpew->wanderers['wanderer_a']['hp'])->toBe(10)
+        ->and($afterSpew->wanderers['wanderer_a']['equipped']['body'])->toBeNull();
+});
+
 test('Ephemeral protection does nothing off a Monolith Shard', function () {
     $state = startedGame();
     $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'body' => 'ephemeral-protection'];
@@ -1052,11 +1070,27 @@ test('Pen does not score if Pen was never built', function () {
         ->and($events)->toBe([]);
 });
 
+/**
+ * Adds spaces until $roads of them (counting any already there) have a Road.
+ *
+ * @param  array<string, array<string, mixed>>  $board
+ * @return array<string, array<string, mixed>>
+ */
+function withRoadsOnBoard(array $board, int $roads): array
+{
+    $onBoard = count(array_filter($board, fn (array $entry) => in_array('road', $entry['infrastructure'], true)));
+    for ($i = $onBoard; $i < $roads; $i++) {
+        $board["9,{$i}"] = [...$board['1,0'], 'location_key' => 'artists-hovel', 'infrastructure' => ['road']];
+    }
+
+    return $board;
+}
+
 test('Builder\'s site grants 2 Prophecy at end of game if every Road is placed and one space has all 4 infrastructure types', function () {
     $state = startedGame();
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'builders-site-2', 'infrastructure' => ['monolith_shard', 'road', 'walls', 'fruit_tree']];
-    $state = $state->with(['board' => $board]);
+    $state = $state->with(['board' => withRoadsOnBoard($board, 10)]);
     $state = $state->with(['infrastructurePool' => [...$state->infrastructurePool, 'road' => 0]]);
 
     $reflection = new ReflectionMethod(GameEngine::class, 'applyEndOfGameScoring');
@@ -1067,12 +1101,12 @@ test('Builder\'s site grants 2 Prophecy at end of game if every Road is placed a
         ->and(collect($events)->pluck('type'))->toContain('prophecy_gained');
 });
 
-test('Builder\'s site does not score if any Road remains in the pool', function () {
+test('Builder\'s site does not score unless every Road is on the board', function (int $pool) {
     $state = startedGame();
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'builders-site-2', 'infrastructure' => ['monolith_shard', 'road', 'walls', 'fruit_tree']];
-    $state = $state->with(['board' => $board]);
-    $state = $state->with(['infrastructurePool' => [...$state->infrastructurePool, 'road' => 1]]);
+    $state = $state->with(['board' => withRoadsOnBoard($board, 9)]);
+    $state = $state->with(['infrastructurePool' => [...$state->infrastructurePool, 'road' => $pool]]);
 
     $reflection = new ReflectionMethod(GameEngine::class, 'applyEndOfGameScoring');
     $reflection->setAccessible(true);
@@ -1080,13 +1114,13 @@ test('Builder\'s site does not score if any Road remains in the pool', function 
 
     expect($state->prophecy)->toBe(0)
         ->and($events)->toBe([]);
-});
+})->with(['one still in the pool' => 1, 'one back in the game box' => 0]);
 
 test('Builder\'s site does not score if no single space has all 4 infrastructure types', function () {
     $state = startedGame();
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'builders-site-2', 'infrastructure' => ['monolith_shard', 'road']];
-    $state = $state->with(['board' => $board]);
+    $state = $state->with(['board' => withRoadsOnBoard($board, 10)]);
     $state = $state->with(['infrastructurePool' => [...$state->infrastructurePool, 'road' => 0]]);
 
     $reflection = new ReflectionMethod(GameEngine::class, 'applyEndOfGameScoring');

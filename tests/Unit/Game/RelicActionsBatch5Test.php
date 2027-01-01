@@ -122,7 +122,7 @@ test('Armistice always trashes itself, counting toward every 4 Relics trashed fo
     $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'hand_left' => 'armistice'];
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped])]);
     $bEquipped = [
-        'body' => 'golem-whistle', 'mind' => 'golem-prod', 'hand_left' => 'golem-intuition', 'hand_right' => 'golem-disguise', 'bag' => null,
+        'body' => 'golem-whistle', 'mind' => 'golem-prod', 'hand_left' => 'golem-intuition', 'hand_right' => 'burial-robes', 'bag' => null,
     ];
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['equipped' => $bEquipped])]);
     $golem = $state->golem;
@@ -136,7 +136,7 @@ test('Armistice always trashes itself, counting toward every 4 Relics trashed fo
             ['role' => 'wanderer_b', 'relic_key' => 'golem-whistle'],
             ['role' => 'wanderer_b', 'relic_key' => 'golem-prod'],
             ['role' => 'wanderer_b', 'relic_key' => 'golem-intuition'],
-            ['role' => 'wanderer_b', 'relic_key' => 'golem-disguise'],
+            ['role' => 'wanderer_b', 'relic_key' => 'burial-robes'],
         ],
     ]);
 

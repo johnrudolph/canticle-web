@@ -97,7 +97,7 @@ function occupiedNeighbors(cell: Cell, board: Record<string, unknown>): Cell[] {
  * what the server will actually accept:
  *   - Catacombs: only enterable by a Wanderer who has ever been
  *     exhausted (0 HP).
- *   - Scriptorium: only enterable once it has 4 adjacent spaces with a
+ *   - Scriptorium: only enterable once it has 3 adjacent spaces with a
  *     Monolith Shard.
  *   - Exile: only enterable by a Wanderer with 3 Shame tokens.
  * Without this, all three still showed as reachable/clickable even for
@@ -120,7 +120,7 @@ function entryBlockedOnFrontend(
             board[cellKey(n)]?.infrastructure.includes('monolith_shard'),
         ).length;
 
-        return shardNeighbors < 4;
+        return shardNeighbors < 3;
     }
 
     if (locationKey === 'exile') {
@@ -1563,15 +1563,38 @@ export default function GameShow({ game }: { game: GameSummary }) {
             : golemChoiceRole &&
                 state.pending_golem_card_choice?.type === 'move_direction' &&
                 state.wanderers[golemChoiceRole].cell
-              ? DIRECTIONS.filter(
-                    (d) =>
-                        cellKey(
-                            neighbor(
-                                state.wanderers[golemChoiceRole].cell as Cell,
-                                d,
-                            ),
-                        ) in state.board,
-                ).map((d) => ({ key: d, label: d }))
+              ? (
+                    state.pending_golem_card_choice.options?.[
+                        golemChoiceRole
+                    ] ??
+                    // A Roar saved before options were sent along.
+                    DIRECTIONS.map((d) =>
+                        neighbor(
+                            state.wanderers[golemChoiceRole].cell as Cell,
+                            d,
+                        ),
+                    ).filter((cell) => cellKey(cell) in state.board)
+                ).map((cell) => {
+                    const direction = DIRECTIONS.find(
+                        (d) =>
+                            cellKey(
+                                neighbor(
+                                    state.wanderers[golemChoiceRole]
+                                        .cell as Cell,
+                                    d,
+                                ),
+                            ) === cellKey(cell),
+                    );
+                    const name =
+                        locationCatalog[
+                            state.board[cellKey(cell)]?.location_key ?? ''
+                        ]?.name ?? cellKey(cell);
+
+                    return {
+                        key: cellKey(cell),
+                        label: direction ? `${name} (${direction})` : name,
+                    };
+                })
               : [];
 
     const rushOfCompanionshipRole =
@@ -3118,7 +3141,9 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 description={
                     state.pending_golem_card_choice?.type === 'trash_relic'
                         ? 'You must trash one of your equipped Relics.'
-                        : 'You must flee one space.'
+                        : game.golem_card_catalog[
+                              state.pending_golem_card_choice?.card_key ?? ''
+                          ]?.action
                 }
                 candidates={golemChoiceCandidates}
                 relicCatalog={game.relic_catalog}
@@ -3126,7 +3151,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                 confirmLabel={
                     state.pending_golem_card_choice?.type === 'trash_relic'
                         ? 'Trash'
-                        : 'Flee'
+                        : 'Move'
                 }
                 onConfirm={(keys) => {
                     if (!golemChoiceRole || !state.pending_golem_card_choice)
@@ -3142,7 +3167,7 @@ export default function GameShow({ game }: { game: GameSummary }) {
                               }
                             : {
                                   type: 'resolve_golem_card_choice',
-                                  direction: key,
+                                  cell: key.split(',').map(Number),
                               },
                     );
                 }}

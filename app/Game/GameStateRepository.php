@@ -2,6 +2,8 @@
 
 namespace App\Game;
 
+use App\Game\Catalog\GolemCardCatalog;
+use App\Game\Catalog\RelicCatalog;
 use App\Models\Game;
 
 final class GameStateRepository
@@ -93,7 +95,39 @@ final class GameStateRepository
             'active_attack_reduction' => $data['golem']['active_attack_reduction'] ?? 0,
         ];
 
-        return [...$data, 'board' => $board, 'wanderers' => $wanderers, 'golem' => $golem];
+        // Cards deleted from the game since this one started (Whirlwind,
+        // Golem disguise) leave it too, wherever they were.
+        $isLiveGolemCard = fn (array $card) => GolemCardCatalog::find($card['key']) !== null;
+        $isLiveRelic = fn (string $key) => RelicCatalog::find($key) !== null;
+
+        foreach (['draw_pile', 'revealed'] as $pile) {
+            $golem[$pile] = array_values(array_filter($golem[$pile], $isLiveGolemCard));
+        }
+        $golem['discard_pile'] = array_values(array_filter(
+            $golem['discard_pile'],
+            fn (string $key) => GolemCardCatalog::find($key) !== null,
+        ));
+
+        foreach ($board as $key => $entry) {
+            foreach (['relics', 'relics_face_up'] as $pile) {
+                $board[$key][$pile] = array_values(array_filter($entry[$pile], $isLiveRelic));
+            }
+        }
+
+        foreach ($wanderers as $role => $wanderer) {
+            $wanderers[$role]['holding'] = array_values(array_filter($wanderer['holding'], $isLiveRelic));
+            $wanderers[$role]['equipped'] = array_map(
+                fn (?string $key) => $key !== null && $isLiveRelic($key) ? $key : null,
+                $wanderer['equipped'],
+            );
+        }
+
+        $relicDecks = array_map(
+            fn (array $deck) => array_values(array_filter($deck, $isLiveRelic)),
+            $data['relic_decks'] ?? [],
+        );
+
+        return [...$data, 'board' => $board, 'wanderers' => $wanderers, 'golem' => $golem, 'relic_decks' => $relicDecks];
     }
 
     public static function load(Game $game): GameState

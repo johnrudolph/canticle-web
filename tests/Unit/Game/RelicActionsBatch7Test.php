@@ -82,22 +82,25 @@ test('Scapegoat\'s catharsis is rejected outright without all 4 Dark Relics equi
         ->and($state->wanderers['wanderer_b']['hp'])->toBe(15);
 });
 
-test('Silent hunting cloak taps the Golem\'s next 2 untapped cards on a 🐾 space shared with the Golem', function () {
+test('Silent hunting cloak taps the Golem\'s 2 rightmost cards, without skipping ahead past a tapped one', function (bool $alreadyTapped) {
     $state = startedGame();
     $board = $state->board;
     $board['1,0'] = [...$board['1,0'], 'location_key' => 'pen']; // produces 🐾
-    $state = $state->with(['board' => $board]);
+    $state = $state->with(['board' => $board, 'golem' => $state->golemWith(['revealed' => [
+        ['key' => 'storm', 'tapped' => false],
+        ['key' => 'spew', 'tapped' => false],
+        ['key' => 'charge', 'tapped' => $alreadyTapped],
+    ]])]);
     $equipped = [...$state->wanderers['wanderer_a']['equipped'], 'body' => 'silent-hunting-cloak'];
     $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['equipped' => $equipped])]);
     [$state] = GameEngine::apply($state, 'emperor', ['type' => 'end_emperor_phase', 'discard' => []]);
 
     [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'use_relic', 'relic_key' => 'silent-hunting-cloak']);
 
-    $tappedCount = count(array_filter($state->golem['draw_pile'], fn ($c) => $c['tapped']));
-
-    expect($tappedCount)->toBe(2)
+    expect(array_column($state->golem['revealed'], 'tapped'))->toBe([false, true, true])
+        ->and(array_filter($state->golem['draw_pile'], fn ($c) => $c['tapped']))->toBe([])
         ->and($state->wanderers['wanderer_a']['equipped']['body'])->toBe('silent-hunting-cloak');
-});
+})->with([false, true]);
 
 test('Silent hunting cloak is rejected outright off a 🐾 space', function () {
     $state = startedGame();
@@ -111,7 +114,7 @@ test('Silent hunting cloak is rejected outright off a 🐾 space', function () {
     expect(fn () => GameEngine::apply($state, 'wanderer_a', ['type' => 'use_relic', 'relic_key' => 'silent-hunting-cloak']))
         ->toThrow(InvalidMoveException::class);
 
-    $tappedCount = count(array_filter($state->golem['draw_pile'], fn ($c) => $c['tapped']));
+    $tappedCount = count(array_filter([...$state->golem['draw_pile'], ...$state->golem['revealed']], fn ($c) => $c['tapped']));
     expect($tappedCount)->toBe(0);
 });
 

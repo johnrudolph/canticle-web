@@ -2,6 +2,7 @@
 
 use App\Game\Board;
 use App\Game\GameEngine;
+use App\Game\GameState;
 use App\Game\InvalidMoveException;
 
 // startedGame() (GameEngineTest.php) and resolveGolemCardForTest()
@@ -82,7 +83,7 @@ test('Overcharge does nothing to a Wanderer not on a Monolith Shard space', func
     expect($state->wanderers['wanderer_a']['hp'])->toBe(15);
 });
 
-test('Quake moves the Golem toward the nearest Road, damages every Road space, and returns that space\'s Infrastructure', function () {
+test('Quake moves the Golem toward the nearest Road, damages every Road space, and takes that space\'s Infrastructure out of the game', function () {
     $state = startedGame();
     $board = $state->board;
     $board['0,0'] = [...$board['0,0'], 'infrastructure' => ['road', 'fruit_tree']];
@@ -97,9 +98,9 @@ test('Quake moves the Golem toward the nearest Road, damages every Road space, a
     expect($state->golem['cell'])->toBe([0, 0])
         ->and($state->wanderers['wanderer_b']['hp'])->toBe(13) // was on the Road space
         ->and($state->board['0,0']['infrastructure'])->toBe([])
-        ->and($state->infrastructurePool['road'])->toBe($roadPoolBefore + 1)
-        ->and($state->infrastructurePool['fruit_tree'])->toBe($fruitTreePoolBefore + 1)
-        ->and(collect($events)->pluck('type'))->toContain('infrastructure_returned');
+        ->and($state->infrastructurePool['road'])->toBe($roadPoolBefore)
+        ->and($state->infrastructurePool['fruit_tree'])->toBe($fruitTreePoolBefore)
+        ->and(collect($events)->pluck('type'))->toContain('infrastructure_removed');
 });
 
 test('Roar damages everyone on/adjacent to the Golem and forces them 1 space away', function () {
@@ -266,19 +267,24 @@ test('Shard Devourer moves toward the nearest Monolith Shard, removes it, and da
         ->and(collect($events)->pluck('type'))->toContain('infrastructure_removed');
 });
 
-test('Siege moves adjacent to the nearest Wall and damages Wanderers adjacent to it', function () {
+test('Siege damages Wanderers on or adjacent to the nearest Walls without moving the Golem', function () {
     $state = startedGame();
-    $board = $state->board;
-    $board['0,0'] = [...$board['0,0'], 'infrastructure' => ['walls']];
-    $state = $state->with(['board' => $board]);
+    $board = array_map(fn (array $entry) => [...$entry, 'infrastructure' => []], $state->board);
+    $board['0,0']['infrastructure'] = ['walls'];
+    $board['3,0'] = $board['2,0'];
+    $board['4,0'] = $board['2,0'];
+    $state = $state->with(['board' => $board, 'golem' => $state->golemWith(['cell' => [4, 0]])]);
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_a', ['cell' => [0, 0]])]); // on it
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['cell' => [1, 0]])]); // beside it
 
-    // The Golem starts on [1,0], already adjacent to the Wall at [0,0].
-    [$state, $events] = resolveGolemCardForTest($state, 'siege');
+    [$hit] = resolveGolemCardForTest($state, 'siege');
+    $state = $state->with(['wanderers' => $state->wanderersWith('wanderer_b', ['cell' => [3, 0]])]);
+    [$missed] = resolveGolemCardForTest($state, 'siege');
 
-    expect($state->golem['cell'])->toBe([1, 0]) // no move needed
-        ->and($state->wanderers['wanderer_a']['hp'])->toBe(11)
-        ->and($state->wanderers['wanderer_b']['hp'])->toBe(11)
-        ->and(collect($events)->pluck('type'))->toContain('wanderer_damaged');
+    expect($hit->golem['cell'])->toBe([4, 0])
+        ->and($hit->wanderers['wanderer_a']['hp'])->toBe(11)
+        ->and($hit->wanderers['wanderer_b']['hp'])->toBe(11)
+        ->and($missed->wanderers['wanderer_b']['hp'])->toBe(15);
 });
 
 test('Summoning Roar pulls every Wanderer 2 spaces toward the Golem, then damages whoever shares its space', function () {
@@ -319,4 +325,67 @@ test('Targeted attack does not damage a lone target with no Ally nearby', functi
 
     expect($state->golem['cell'])->toBe([0, 0])
         ->and($totalDamageTaken)->toBe(0);
+});
+
+/**
+ * A straight row of spaces 0,0 - 5,0 with Roads on the given columns, the
+ * Golem at $golem, and both Wanderers at $wanderers.
+ */
+function roadRowState(array $roads, int $golem, array $wanderers): GameState
+{
+    $state = startedGame();
+    $board = [];
+    foreach (range(0, 5) as $x) {
+        $board["{$x},0"] = [...$state->board['1,0'], 'location_key' => 'artists-hovel', 'infrastructure' => in_array($x, $roads, true) ? ['road'] : []];
+    }
+    $state = $state->with(['board' => $board, 'golem' => $state->golemWith(['cell' => [$golem, 0]])]);
+    foreach (['wanderer_a', 'wanderer_b'] as $i => $role) {
+        $state = $state->with(['wanderers' => $state->wanderersWith($role, ['cell' => [$wanderers[$i], 0]])]);
+    }
+
+    return $state;
+}
+
+test('Roar lets a fleeing Wanderer continue along Roads', function () {
+    $state = roadRowState([2, 3, 4], 0, [1, 5]);
+
+    [$state] = resolveGolemCardForTest($state, 'roar', true);
+
+    expect($state->pendingGolemCardChoice['awaiting'])->toBe(['wanderer_a'])
+        ->and($state->pendingGolemCardChoice['options']['wanderer_a'])->toEqualCanonicalizing([[0, 0], [2, 0], [3, 0], [4, 0]])
+        ->and(fn () => GameEngine::apply($state, 'wanderer_a', ['type' => 'resolve_golem_card_choice', 'cell' => [5, 0]]))
+        ->toThrow(InvalidMoveException::class);
+
+    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'resolve_golem_card_choice', 'cell' => [4, 0]]);
+
+    expect($state->wanderers['wanderer_a']['cell'])->toBe([4, 0]);
+});
+
+test('Roar offers only the next space over when Roads have no effect', function () {
+    $state = roadRowState([2, 3, 4], 0, [1, 5]);
+    $state = $state->with(['golem' => $state->golemWith(['glyphs' => ['earthquake']])]);
+
+    [$state] = resolveGolemCardForTest($state, 'roar', true);
+
+    expect($state->pendingGolemCardChoice['options']['wanderer_a'])->toEqualCanonicalizing([[0, 0], [2, 0]]);
+});
+
+test('Summoning Roar waits for a Wanderer who can use Roads, then deals its damage', function () {
+    // 2 steps from 5 toward the Golem at 0 is 3; Roads on 2-4 also let
+    // wanderer_a stop anywhere from 1 to 4.
+    $state = roadRowState([2, 3, 4], 0, [5, 1]);
+
+    [$state] = resolveGolemCardForTest($state, 'summoning-roar', true);
+
+    expect($state->pendingGolemCardChoice['awaiting'])->toBe(['wanderer_a'])
+        ->and($state->pendingGolemCardChoice['options']['wanderer_a'])->toEqualCanonicalizing([[1, 0], [2, 0], [3, 0], [4, 0]])
+        ->and($state->wanderers['wanderer_b']['cell'])->toBe([0, 0])
+        ->and($state->wanderers['wanderer_b']['hp'])->toBe(15);
+
+    [$state] = GameEngine::apply($state, 'wanderer_a', ['type' => 'resolve_golem_card_choice', 'cell' => [1, 0]]);
+
+    expect($state->wanderers['wanderer_a']['cell'])->toBe([1, 0])
+        ->and($state->wanderers['wanderer_a']['hp'])->toBe(15)
+        ->and($state->wanderers['wanderer_b']['hp'])->toBe(12)
+        ->and($state->pendingGolemCardChoice)->toBeNull();
 });

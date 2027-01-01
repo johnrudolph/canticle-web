@@ -165,3 +165,29 @@ test('normalize() backfills every field it currently promises to, even when all 
         ->and($state->golem['armed_attack_reduction'])->toBe(0)
         ->and($state->golem['active_attack_reduction'])->toBe(0);
 });
+
+test('load() drops cards that have been deleted from the game since it started', function () {
+    $game = Game::factory()->create();
+    $state = GameSetup::create(2);
+    $board = $state->board;
+    $board['0,0']['relics'] = ['burial-robes', 'golem-disguise'];
+    $state = $state->with([
+        'board' => $board,
+        'golem' => $state->golemWith([
+            'draw_pile' => [['key' => 'whirlwind', 'tapped' => true], ['key' => 'storm', 'tapped' => false]],
+            'discard_pile' => ['whirlwind', 'spew'],
+        ]),
+        'wanderers' => $state->wanderersWith('wanderer_a', [
+            'equipped' => [...$state->wanderers['wanderer_a']['equipped'], 'body' => 'golem-disguise', 'mind' => 'golem-prod'],
+        ]),
+    ]);
+
+    GameStateRepository::persist($game, $state);
+    $reloaded = GameStateRepository::load($game->fresh());
+
+    expect($reloaded->board['0,0']['relics'])->toBe(['burial-robes'])
+        ->and($reloaded->golem['draw_pile'])->toBe([['key' => 'storm', 'tapped' => false]])
+        ->and($reloaded->golem['discard_pile'])->toBe(['spew'])
+        ->and($reloaded->wanderers['wanderer_a']['equipped']['body'])->toBeNull()
+        ->and($reloaded->wanderers['wanderer_a']['equipped']['mind'])->toBe('golem-prod');
+});

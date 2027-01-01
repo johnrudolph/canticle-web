@@ -76,16 +76,38 @@ test('Haunted Clocktower does not score if the former Emperor is not exhausted',
     expect(collect($events)->firstWhere('payload.reason', 'haunted-clocktower'))->toBeNull();
 });
 
-test('Scriptorium gains 📜📜 when the Monolith Shard pool is empty', function () {
+test('Scriptorium gains 📜📜 only when all 12 Monolith Shards are on the board', function (int $shards, ?int $amount) {
     $state = startedGame();
-    $board = $state->board;
+    $board = array_map(fn (array $entry) => [...$entry, 'infrastructure' => []], $state->board);
     $board['0,0'] = [...$board['0,0'], 'location_key' => 'scriptorium'];
+    for ($i = 0; count($board) < 12; $i++) {
+        $board['9,'.$i] = [...$board['1,0'], 'location_key' => 'artists-hovel'];
+    }
+    foreach (array_slice(array_keys($board), 0, $shards) as $key) {
+        $board[$key]['infrastructure'] = ['monolith_shard'];
+    }
+    // An empty pool isn't enough: a Shard can also be back in the game box.
     $state = $state->with(['board' => $board, 'infrastructurePool' => [...$state->infrastructurePool, 'monolith_shard' => 0]]);
 
     [, $events] = applyEndOfGameScoringForTest($state);
 
-    expect(collect($events)->firstWhere('payload.reason', 'scriptorium')['payload']['amount'])->toBe(2);
-});
+    expect(collect($events)->firstWhere('payload.reason', 'scriptorium')['payload']['amount'] ?? null)->toBe($amount);
+})->with([[12, 2], [11, null]]);
+
+test('tucked Golem cards score at the end of the game', function (string $location, int $tucked, ?int $amount) {
+    $state = startedGame();
+    $board = $state->board;
+    $board['0,0'] = [...$board['0,0'], 'location_key' => $location, 'tucked' => array_fill(0, $tucked, 'storm')];
+
+    [, $events] = applyEndOfGameScoringForTest($state->with(['board' => $board]));
+
+    expect(collect($events)->firstWhere('payload.reason', $location)['payload']['amount'] ?? null)->toBe($amount);
+})->with([
+    ['defenders-guild', 2, null],
+    ['defenders-guild', 7, 2],
+    ['house-of-cryptids', 1, null],
+    ['house-of-cryptids', 5, 2],
+]);
 
 test('Purification pools gains 📜 when all Wanderers have 0 Shame and 0 Burn', function () {
     $state = startedGame();

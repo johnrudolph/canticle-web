@@ -163,7 +163,7 @@ export function describe(
         case 'golem_card_flipped_tapped':
             return `${card(event.payload.card_key)} is flipped face-down (tapped).`;
         case 'golem_card_tucked':
-            return `${card(event.payload.card_key)} is tucked away${event.payload.location === 'defenders-guild' ? " (Defenders' Guild)" : ''}.`;
+            return `${card(event.payload.card_key)} is tucked away${event.payload.location === 'defenders-guild' ? " (Defenders' Guild)" : event.payload.location === 'house-of-cryptids' ? ' (House of Cryptids)' : ''}.`;
         case 'golem_draw_pile_revealed':
             return `${role} looks at the top of the Golem's draw pile.`;
         case 'golem_moved':

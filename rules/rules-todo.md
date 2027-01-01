@@ -16,6 +16,11 @@ they're resolved and fold the resolution into my own understanding instead
 - Moving the Golem phase (revision #10) dropped the text on where Glyph cards
   go, the limit of 3 active Glyphs, and what "tap" means. Engine still does
   all three.
+- Siege now says "on or adjacent to that Walls," but nothing before it says
+  which Walls. Engine picks the one nearest the Golem.
+- Storm, Dissent, Overcharge, Public shaming, Quake, Siege and Dark swell take
+  Health without a 👊, but the engine still treats them as a 👊 for everything
+  except Ephemeral protection (Poison blouse, Cruel, Merciful, etc.).
 - Adversary mode says "one of the 4 face-up Golem cards," but Setup lays out 3
   next to the deck.
 - Penitent, Lilted and Empathetic take whole cards off a Golem phase that is
@@ -54,7 +59,7 @@ they're resolved and fold the resolution into my own understanding instead
   reacting to the emperor_timepiece_swap event GameEngine emits —
   GameState itself has no notion of "who controls which role."
 
-- Silent hunting cloak: sheet fixed to "tap its next 2 untapped cards."
+- Silent hunting cloak: now "tap its 2 rightmost cards."
   Implemented as on-a-🐾-space + sharing the Golem's space, same shape
   as every other tap Relic.
 - Poof: sheet fixed 13 → 12 Monolith Shards (the exact size of the
